@@ -1,0 +1,69 @@
+name: Test Windows preview upgrade
+on:
+  push:
+    branches: [qa/preview-0.1.3-upgrade]
+permissions:
+  contents: read
+  actions: read
+jobs:
+  upgrade:
+    if: github.repository_id == '1520622850'
+    runs-on: windows-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - uses: actions/download-artifact@v4
+        with:
+          name: SDVGlauncher-setup-x64
+          path: candidate
+          github-token: ${{ github.token }}
+          run-id: 53192232075
+      - name: Upgrade exact 0.1.2 installer to the tested 0.1.3 candidate
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $installDir = Join-Path $env:RUNNER_TEMP 'sdvg-upgrade-install'
+          $old = Join-Path $env:RUNNER_TEMP 'SDVGlauncher-0.1.2-Setup.exe'
+          Invoke-WebRequest -UseBasicParsing 'https://github.com/sdfxcv751/SDVGlauncher-Preview/releases/download/v0.1.2-preview/SDVGlauncher-Setup-x64.exe' -OutFile $old
+          if ((Get-FileHash $old -Algorithm SHA256).Hash -ne '19f926edad5896cc4e9ff4cd40fe581c72ad652bbb0f910e34848c47dc8107f7') { throw 'Incorrect old installer.' }
+          $flags = @('/VERYSILENT','/SUPPRESSMSGBOXES','/NORESTART','/SP-',('/DIR=' + $installDir))
+          function Install-Preview($setup) {
+            $p = Start-Process -FilePath $setup -ArgumentList $flags -WindowStyle Hidden -Wait -PassThru
+            if ($p.ExitCode -ne 0) { throw "Installer exit: $($p.ExitCode)" }
+          }
+          function Read-StartLink {
+            $programs = [Environment]::GetFolderPath('Programs')
+            $link = Get-ChildItem -LiteralPath $programs -Recurse -Filter 'SDVGlauncher Preview.lnk' -File | Select-Object -First 1
+            if (!$link) { throw 'Start shortcut missing.' }
+            $shell = New-Object -ComObject WScript.Shell
+            return $shell.CreateShortcut($link.FullName)
+          }
+          function Test-Prefs($shortcut, $port, $mode) {
+            if ($shortcut.TargetPath -ne (Join-Path $installDir 'SDVG.exe')) { throw 'Incorrect Start shortcut target.' }
+            $p = Start-Process -FilePath $shortcut.TargetPath -WorkingDirectory $shortcut.WorkingDirectory -ArgumentList @("--remote-debugging-port=$port", '--remote-debugging-address=127.0.0.1') -PassThru
+            try {
+              node tests/preview-upgrade.cjs $port $mode
+              if ($LASTEXITCODE -ne 0) { throw "Preference check failed: $mode" }
+              if (!$p.WaitForExit(20000) -or $p.ExitCode -ne 0) { throw 'Launcher did not exit cleanly.' }
+            } finally { if (!$p.HasExited) { Stop-Process -Id $p.Id -Force } }
+          }
+          Install-Preview $old
+          $oldLink = Read-StartLink
+          Test-Prefs $oldLink 47121 seed
+          Install-Preview (Resolve-Path 'candidate/SDVGlauncher-Setup-x64.exe').Path
+          $newLink = Read-StartLink
+          $expectedIcon = Join-Path $installDir 'SDVGlauncher.ico'
+          $shortcutIcon = $newLink.IconLocation -replace ',\s*-?\d+$',''
+          if ($oldLink.FullName -ne $newLink.FullName -or $shortcutIcon -ne $expectedIcon -or !(Test-Path $expectedIcon)) { throw "Start shortcut icon mismatch: $shortcutIcon" }
+          Test-Prefs $newLink 47122 verify
+          if (Test-Path (Join-Path $installDir 'resources/app/index.html')) { Write-Output 'Legacy root Electron resources remain but the upgraded shortcut launches the new runtime.' }
+          $uninstaller = Get-ChildItem -LiteralPath $installDir -Filter 'unins*.exe' -File | Select-Object -First 1
+          if (!$uninstaller) { throw 'Missing uninstaller.' }
+          $p = Start-Process -FilePath $uninstaller.FullName -ArgumentList @('/VERYSILENT','/SUPPRESSMSGBOXES','/NORESTART') -WindowStyle Hidden -Wait -PassThru
+          if ($p.ExitCode -ne 0 -or (Test-Path (Join-Path $installDir 'SDVG.exe'))) { throw 'Upgrade uninstall failed.' }
+          Write-Output 'PASS: existing shortcut, new shortcut icon, 110% zoom, dark theme and uninstall.'
