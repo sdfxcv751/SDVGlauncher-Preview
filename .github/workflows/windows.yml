@@ -42,10 +42,63 @@ jobs:
           path: ${{ steps.package.outputs.artifact_root }}
           if-no-files-found: error
 
-  publish:
+  installer:
     needs: build
-    if: github.event_name == 'push' && github.ref == 'refs/heads/main' && github.repository_id == '1520622850'
+    if: github.repository_id == '1520622850' && github.event_name == 'push' && (github.ref == 'refs/heads/preview/windows-scale-v0.1.1' || (github.ref == 'refs/heads/main' && startsWith(github.event.head_commit.message, 'Release Windows preview 0.1.1')))
     runs-on: windows-latest
+    timeout-minutes: 18
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@v4
+        with:
+          name: SDVGlauncher-win-x64
+          path: preview-input
+      - name: Build installer with pinned Inno Setup
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $download = Join-Path $env:RUNNER_TEMP 'inno-6.7.4.exe'
+          Invoke-WebRequest -UseBasicParsing 'https://github.com/jrsoftware/issrc/releases/download/is-6_7_4/innosetup-6.7.4.exe' -OutFile $download
+          $expected = 'a549929319f9120716677c685535ca4671e4b937b5fdc87e2585f32d8eb30e8c'
+          if ((Get-FileHash $download -Algorithm SHA256).Hash -ne $expected) { throw 'Inno Setup hash mismatch.' }
+          if ((Get-AuthenticodeSignature -FilePath $download).Status -ne 'Valid') { throw 'Inno Setup signature invalid.' }
+          $toolDir = Join-Path $env:RUNNER_TEMP 'sdvg-inno'
+          $setup = Start-Process -FilePath $download -ArgumentList @('/VERYSILENT','/SUPPRESSMSGBOXES','/NORESTART','/SP-',('/DIR=' + $toolDir)) -WindowStyle Hidden -Wait -PassThru
+          if ($setup.ExitCode -ne 0) { throw "Inno Setup compiler install failed: $($setup.ExitCode)." }
+          $output = Join-Path $PWD 'installer-out'
+          New-Item $output -ItemType Directory -Force | Out-Null
+          $source = (Resolve-Path 'preview-input/SDVGlauncher').Path
+          & (Join-Path $toolDir 'ISCC.exe') "/DSourceRoot=$source" "/O$output" 'packaging/preview.iss'
+          if ($LASTEXITCODE -ne 0) { throw 'Installer compile failed.' }
+      - name: Install, start and uninstall on clean runner
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $file = (Resolve-Path 'installer-out/SDVGlauncher-Setup-x64.exe').Path
+          $testDir = Join-Path $env:RUNNER_TEMP 'sdvg-test-install'
+          $p = Start-Process -FilePath $file -ArgumentList @('/VERYSILENT','/SUPPRESSMSGBOXES','/NORESTART','/SP-',('/DIR=' + $testDir)) -WindowStyle Hidden -Wait -PassThru
+          if ($p.ExitCode -ne 0 -or !(Test-Path (Join-Path $testDir 'SDVG.exe'))) { throw 'Install verification failed.' }
+          ./scripts/smoke-packaged.ps1 -LauncherDirectory $testDir
+          $uninstaller = Get-ChildItem -LiteralPath $testDir -Filter 'unins*.exe' -File | Select-Object -First 1
+          if (!$uninstaller) { throw 'Missing uninstaller.' }
+          $u = Start-Process -FilePath $uninstaller.FullName -ArgumentList @('/VERYSILENT','/SUPPRESSMSGBOXES','/NORESTART') -WindowStyle Hidden -Wait -PassThru
+          if ($u.ExitCode -ne 0 -or (Test-Path (Join-Path $testDir 'SDVG.exe'))) { throw 'Uninstall verification failed.' }
+      - name: Save tested installer
+        uses: actions/upload-artifact@v4
+        with:
+          name: SDVGlauncher-setup-x64
+          path: installer-out/SDVGlauncher-Setup-x64.exe
+          if-no-files-found: error
+
+  publish:
+    needs: [build, installer]
+    if: github.repository_id == '1520622850' && github.event_name == 'push' && github.ref == 'refs/heads/main' && startsWith(github.event.head_commit.message, 'Release Windows preview 0.1.1')
+    runs-on: windows-latest
+    timeout-minutes: 12
     permissions:
       contents: write
     steps:
@@ -56,20 +109,28 @@ jobs:
         with:
           name: SDVGlauncher-win-x64
           path: release-input
-      - name: Publish preview ZIP and checksum
+      - uses: actions/download-artifact@v4
+        with:
+          name: SDVGlauncher-setup-x64
+          path: release-input
+      - name: Publish tested Windows preview assets
         shell: pwsh
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
           $ErrorActionPreference = 'Stop'
-          $tag = 'v0.1.0-preview'
+          $tag = 'v0.1.1-preview'
           $app = 'release-input/SDVGlauncher'
-          if (!(Test-Path "$app/SDVG.exe" -PathType Leaf)) { throw 'Packaged EXE is missing.' }
+          $setup = 'release-input/SDVGlauncher-Setup-x64.exe'
+          if (!(Test-Path "$app/SDVG.exe" -PathType Leaf) -or !(Test-Path $setup -PathType Leaf)) { throw 'Packaged app or tested setup is missing.' }
           $zip = 'SDVGlauncher-win-x64.zip'
           Compress-Archive -LiteralPath $app -DestinationPath $zip
-          $digest = (Get-FileHash -LiteralPath $zip -Algorithm SHA256).Hash.ToLowerInvariant()
-          [IO.File]::WriteAllText((Join-Path $PWD 'SHA256SUMS.txt'), "$digest  $zip" + [Environment]::NewLine)
-          gh release create $tag $zip SHA256SUMS.txt --repo $env:GITHUB_REPOSITORY --target $env:GITHUB_SHA --prerelease --title 'SDVGlauncher 0.1.0 Preview' --notes-file PREVIEW.md
+          $exeSum = (Get-FileHash -LiteralPath $setup -Algorithm SHA256).Hash.ToLowerInvariant()
+          $zipSum = (Get-FileHash -LiteralPath $zip -Algorithm SHA256).Hash.ToLowerInvariant()
+          $lines = @("$exeSum  SDVGlauncher-Setup-x64.exe", "$zipSum  $zip")
+          [IO.File]::WriteAllLines((Join-Path $PWD 'SHA256SUMS.txt'), $lines)
+          gh release create $tag $setup $zip SHA256SUMS.txt --repo $env:GITHUB_REPOSITORY --target $env:GITHUB_SHA --prerelease --title 'SDVGlauncher 0.1.1 Preview' --notes-file PREVIEW.md
           if ($LASTEXITCODE -ne 0) { throw 'Release was not created.' }
-          gh release view $tag --repo $env:GITHUB_REPOSITORY --json url,assets,isPrerelease
-          if ($LASTEXITCODE -ne 0) { throw 'Could not verify release.' }
+          $rel = gh release view $tag --repo $env:GITHUB_REPOSITORY --json url,assets,isPrerelease,isDraft | ConvertFrom-Json
+          if ($LASTEXITCODE -ne 0 -or !$rel.isPrerelease -or $rel.isDraft -or @($rel.assets | Where-Object size -gt 0).Count -ne 3) { throw 'Published assets could not be verified.' }
+          $rel | ConvertTo-Json -Depth 3

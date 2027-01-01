@@ -1,8 +1,5 @@
 name: Windows EXE installer
 on:
-  push:
-    branches: [main]
-    paths: ['packaging/preview.iss']
   workflow_dispatch:
 permissions:
   contents: read

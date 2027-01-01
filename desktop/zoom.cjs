@@ -15,20 +15,31 @@ function nextZoom(input, previous) {
   return null
 }
 
-function bindZoom(contents, storage) {
+function bindZoom(contents, storage, changed = () => {}) {
   let factor
   try { factor = clamp(storage.read()) } catch { factor = 1 }
-  const apply = () => contents.setZoomFactor(factor)
+  const apply = () => { contents.setZoomFactor(factor); changed(factor) }
+  const set = next => {
+    if (next === factor) return
+    factor = next
+    apply()
+    try { storage.write(factor) } catch { /* zoom still works for this session */ }
+  }
   contents.on('did-finish-load', apply)
   contents.on('before-input-event', (event, input) => {
     const next = nextZoom(input, factor)
     if (next === null) return
     event.preventDefault()
-    if (next === factor) return
-    factor = next
-    apply()
-    try { storage.write(factor) } catch { /* zoom still works for this session */ }
+    set(next)
   })
+  return {
+    get: () => factor,
+    change: action => {
+      if (action === 'in') set(clamp(factor + STEP))
+      if (action === 'out') set(clamp(factor - STEP))
+      if (action === 'reset') set(1)
+    }
+  }
 }
 
 module.exports = { bindZoom, nextZoom }

@@ -15,7 +15,11 @@ if (-not $child.WaitForExit(55000)) {
 }
 $child.Refresh()
 $result = Get-Content -LiteralPath $env:SDVG_CI_SMOKE_RESULT -ErrorAction SilentlyContinue
-if ($child.ExitCode -ne 0 -or $result -ne 'PASS startup, backend state, theme toggle, zoom') {
+if ($child.ExitCode -ne 0 -or $result -ne 'PASS startup, backend state, theme toggle, zoom controls') {
   throw "Packaged launcher failed (exit $($child.ExitCode)): $result"
+}
+$file = Join-Path $scratch 'ui-zoom.json'
+if (!(Test-Path -LiteralPath $file) -or (Get-Content -Raw -LiteralPath $file | ConvertFrom-Json) -ne 1) {
+  throw 'Scale control did not save its reset state.'
 }
 Write-Output $result

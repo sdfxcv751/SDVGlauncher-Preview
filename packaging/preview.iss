@@ -1,7 +1,7 @@
 [Setup]
 AppId={{BFB3E04F-831D-4288-90B4-7D590CC9C9BE}
 AppName=SDVGlauncher Preview
-AppVersion=0.1.0
+AppVersion=0.1.1
 AppPublisher=SDVG
 AppPublisherURL=https://github.com/sdfxcv751/SDVGlauncher-Preview
 DefaultDirName={localappdata}\Programs\SDVGlauncher Preview

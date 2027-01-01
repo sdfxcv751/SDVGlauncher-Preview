@@ -21,12 +21,14 @@
     const button = document.getElementById('sdvg-theme')
     if (!button) return
     const motionControl = document.getElementById('sdvg-motion')
+    const zoomControl = document.getElementById('sdvg-zoom')
     const host = document.getElementById('root')
     const moveControls = () => {
       const dock = host?.querySelector('.pearl-theme-dock')
       if (dock && button.parentNode !== dock) {
         dock.append(button)
         if (motionControl) dock.append(motionControl)
+        if (zoomControl) dock.append(zoomControl)
       }
     }
     moveControls()

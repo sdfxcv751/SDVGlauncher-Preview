@@ -21,9 +21,24 @@ module.exports = async function packagedSmoke(window) {
     const after = root.dataset.theme
     const stored = localStorage.getItem('sdvg.launcher.pearl-theme')
     toggle.click()
-    return [before, after, stored, root.dataset.theme]
+    const button = await until(() => document.querySelector('.pearl-theme-dock #sdvg-zoom:enabled'))
+    const dialog = document.getElementById('sdvg-zoom-dialog')
+    const value = document.getElementById('sdvg-zoom-value')
+    button.click()
+    if (!dialog.open) throw Error('Scale dialog did not open')
+    document.getElementById('sdvg-zoom-in').click()
+    await until(() => value.textContent === '110%')
+    document.getElementById('sdvg-zoom-out').click()
+    await until(() => value.textContent === '100%')
+    document.getElementById('sdvg-zoom-out').click()
+    await until(() => value.textContent === '90%')
+    document.getElementById('sdvg-zoom-reset').click()
+    await until(() => value.textContent === '100%')
+    document.getElementById('sdvg-zoom-close').click()
+    await until(() => !dialog.open && document.activeElement === button)
+    return [before, after, stored, root.dataset.theme, button.textContent, button.getAttribute('aria-label')]
   }).toString() + ")()", true)
-  assert.deepEqual(values, ['rose','night','night','rose'])
+  assert.deepEqual(values, ['rose','night','night','rose','100%','Масштаб интерфейса: 100%'])
   const contents = window.webContents
   assert.ok(Math.abs(contents.getZoomFactor() - 1) < 0.02)
 }

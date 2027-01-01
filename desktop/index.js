@@ -21,10 +21,10 @@ app.whenReady().then(async()=>{
     webPreferences:{preload:path.join(__dirname,'preload.js'),sandbox:true,contextIsolation:true,nodeIntegration:false}})
   if(!test) window.once('ready-to-show',()=>window.show())
   const zoomPath = path.join(app.getPath('userData'), 'ui-zoom.json')
-  bindZoom(window.webContents, {
+  const zoom = bindZoom(window.webContents, {
     read: () => JSON.parse(fs.readFileSync(zoomPath, 'utf8')),
     write: zoom => fs.writeFileSync(zoomPath, JSON.stringify(zoom), 'utf8')
-  })
+  }, factor => window.webContents.send('ui.zoom.changed', factor))
   const shapeChanged=()=>{
     if(!window?.isDestroyed()&&!window.webContents.isDestroyed())
       window.webContents.send('ui.windowMode',window.isMaximized()||window.isFullScreen()?'edge':'window')
@@ -40,6 +40,7 @@ app.whenReady().then(async()=>{
   }
   ipcMain.on('command',(e,action,value)=>{
     if(e.sender!==window.webContents || e.senderFrame!==window.webContents.mainFrame)return
+    if(action==='ui.zoom') return zoom.change(value)
     if(action==='ui.theme') {
       if(value!=='rose' && value!=='night')return
       nativeTheme.themeSource=value==='rose'?'light':'dark'
@@ -53,6 +54,7 @@ app.whenReady().then(async()=>{
     send(action,value)
   })
   const isRenderer = e => e.sender === window.webContents && e.senderFrame === window.webContents.mainFrame
+  ipcMain.handle('ui.zoom.get',e=>isRenderer(e)?zoom.get():undefined)
   ipcMain.handle('snapshot',e=>isRenderer(e)?current:undefined)
   ipcMain.handle('java',async e=>{
     if(!isRenderer(e))return
@@ -97,7 +99,7 @@ app.whenReady().then(async()=>{
   if(test) {
     try {
       await require('./packaged-smoke.cjs')(window)
-      report('PASS startup, backend state, theme toggle, zoom')
+      report('PASS startup, backend state, theme toggle, zoom controls')
       window.close()
     } catch (error) {
       report(String(error))

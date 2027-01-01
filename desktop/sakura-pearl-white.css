@@ -172,3 +172,36 @@
 @media (max-width:740px) {
   :root[data-sakura-refresh] header .pearl-theme-dock :is(#sdvg-theme,#sdvg-motion) { width:32px;height:32px }
 }
+
+/* A short scale label opens a keyboard accessible dialog in the top layer. */
+:root[data-sakura-refresh] #sdvg-zoom {
+  flex:0 0 auto; padding:4px 7px; height:36px; border:1px solid var(--sg-edge);
+  border-radius:8px; color:var(--sg-fg); font-size:.82rem;
+  font-variant-numeric:tabular-nums; background:var(--sg-panel);
+  -webkit-app-region:no-drag; app-region:no-drag;
+}
+:root[data-sakura-refresh] #sdvg-zoom-dialog {
+  box-sizing:border-box; width:min(340px,calc(100vw - 28px));
+  max-height:calc(100vh - 24px); padding:16px; overflow:auto;
+  border:1px solid var(--sg-edge); border-radius:16px;
+  color:var(--sg-fg); background:var(--sg-surface);
+  box-shadow:0 16px 48px var(--sg-shadow); -webkit-app-region:no-drag;
+}
+#sdvg-zoom-dialog::backdrop { background:rgb(24 22 30 / .45); }
+#sdvg-zoom-dialog p { margin:6px 0 12px; color:var(--sg-muted); }
+.sdvg-zoom-actions,.sdvg-zoom-footer { display:flex; gap:8px; align-items:center; justify-content:space-between; }
+.sdvg-zoom-actions output { font-size:1.26rem; font-weight:800; font-variant-numeric:tabular-nums; }
+.sdvg-zoom-footer { margin-top:12px; flex-wrap:wrap; }
+:root[data-sakura-refresh] #sdvg-zoom-dialog button {
+  min-height:36px; min-width:40px; background:var(--sg-canvas);
+  color:var(--sg-fg); border:1px solid var(--sg-edge); padding:5px 10px;
+}
+:root[data-sakura-refresh] #sdvg-zoom-dialog button[aria-disabled=true] { opacity:.55; cursor:default; }
+:root[data-sakura-refresh] :is(#sdvg-zoom,#sdvg-zoom-dialog button):focus-visible {
+  outline:2px solid var(--sg-ring); outline-offset:-2px;
+}
+@media (max-width:740px) { :root[data-sakura-refresh] #sdvg-zoom { height:32px; } }
+@media (max-width:500px) { :root[data-sakura-refresh] header .user { max-width:76px; } }
+@media (forced-colors:active) {
+  :root[data-sakura-refresh] :is(#sdvg-zoom,#sdvg-zoom-dialog button):focus-visible { outline-color:Highlight; }
+}
