@@ -61,10 +61,9 @@
     <Fluent2Theme />
 
     <Style Selector="Window">
-      <Setter Property="Icon" Value="avares://SDVGLauncher/Assets/icon.ico"/>
       <Setter Property="FontFamily" Value="avares://Avalonia.Fonts.Inter/Assets#Inter"/>
       <Setter Property="Background" Value="{DynamicResource BgDeep}"/>
-      <Setter Property="Icon" Value="/Assets/icon.png"/>
+      <Setter Property="Icon" Value="avares://SDVGLauncher/Assets/icon.ico"/>
     </Style>
 
     <!-- Текст -->

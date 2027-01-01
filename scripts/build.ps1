@@ -44,6 +44,10 @@ if ((Get-FileHash (Join-Path $app 'logo.png')).Hash -ne (Get-FileHash $nativePor
 $iconTool = Join-Path $scratch 'windows-icon-tool.exe'
 & $csc /nologo /target:exe "/out:$iconTool" (Join-Path $root 'scripts\windows-icon.cs')
 if ($LASTEXITCODE -ne 0) { throw 'Windows icon helper build failed.' }
+if ($env:CI -eq 'true') {
+    Write-Output 'Testing app before embedding EXE resources.'
+    & (Join-Path $root 'scripts\smoke-packaged.ps1') -LauncherDirectory $dest
+}
 & $iconTool (Join-Path $dest 'SDVG.exe') $iconPath
 if ($LASTEXITCODE -ne 0) { throw 'Windows launcher icon was not embedded.' }
 Remove-Item -LiteralPath $iconTool

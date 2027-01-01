@@ -11,7 +11,14 @@ module.exports = async function packagedSmoke(window) {
   assert.ok(actual.x >= area.x && actual.y >= area.y)
   assert.ok(actual.x + actual.width <= area.x + area.width)
   assert.ok(actual.y + actual.height <= area.y + area.height)
-  const values = await window.webContents.executeJavaScript("(" + (async () => {
+  let rendererExit
+  const captureExit = (_, details) => { rendererExit = details }
+  window.webContents.once('render-process-gone', captureExit)
+  const phase = async (label, run) => {
+    try { return await run() }
+    catch (error) { throw Error(label + ': ' + error.message + (rendererExit ? ' · ' + JSON.stringify(rendererExit) : '')) }
+  }
+  const values = await phase('Launcher smoke', () => window.webContents.executeJavaScript("(" + (async () => {
     const until = async check => {
       for (let i=0; i<120; i++) {
         const value = check()
@@ -47,14 +54,14 @@ module.exports = async function packagedSmoke(window) {
     document.getElementById('sdvg-zoom-close').click()
     await until(() => !dialog.open && document.activeElement === button)
     return [before, after, stored, root.dataset.theme, button.textContent, button.getAttribute('aria-label')]
-  }).toString() + ")()", true)
+  }).toString() + ")()", true))
   assert.deepEqual(values, ['rose','night','night','rose','100%','Масштаб интерфейса: 100%'])
   const contents = window.webContents
   assert.ok(Math.abs(contents.getZoomFactor() - 1) < 0.02)
   const original = window.getBounds()
   window.setSize(Math.min(original.width, 800), Math.min(original.height, 620))
   try {
-    const compact = await contents.executeJavaScript("(" + (async () => {
+    const compact = await phase("Compact layout", () => contents.executeJavaScript("(" + (async () => {
       const pause = () => new Promise(resolve => setTimeout(resolve, 40))
       for (let i=0; i<35 && !matchMedia('(max-width: 900px)').matches; i++) await pause()
       const brand = document.querySelector('.mark img')
@@ -72,7 +79,7 @@ module.exports = async function packagedSmoke(window) {
       if (button.getAttribute('aria-expanded') !== 'false' || panel.getClientRects().length || main.inert || document.activeElement !== button)
         throw Error('Narrow build list did not close or restore focus')
       return true
-    }).toString() + ")()", true)
+    }).toString() + ")()", true))
     assert.equal(compact,true)
   } finally { window.setBounds(original) }
 }
