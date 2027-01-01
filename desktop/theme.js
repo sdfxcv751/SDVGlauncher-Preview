@@ -22,6 +22,7 @@
     if (!button) return
     const motionControl = document.getElementById('sdvg-motion')
     const zoomControl = document.getElementById('sdvg-zoom')
+    const passport = document.getElementById('sdvg-passport')
     const host = document.getElementById('root')
     const moveControls = () => {
       const dock = host?.querySelector('.pearl-theme-dock')
@@ -29,6 +30,7 @@
         dock.append(button)
         if (motionControl) dock.append(motionControl)
         if (zoomControl) dock.append(zoomControl)
+        if (passport) dock.append(passport)
       }
     }
     moveControls()

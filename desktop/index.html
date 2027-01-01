@@ -22,4 +22,20 @@
   </div>
 </dialog>
 <script src="zoom-ui.js" defer></script>
+<link rel="stylesheet" href="passport.css">
+<button type="button" id="sdvg-passport" title="Паспорт сборки" aria-label="Паспорт сборки" aria-haspopup="dialog" aria-controls="sdvg-passport-dialog" hidden>▤</button>
+<dialog id="sdvg-passport-dialog" aria-labelledby="sdvg-passport-heading">
+  <h2 id="sdvg-passport-heading">Паспорт сборки</h2>
+  <p id="sdvg-passport-status" role="status"></p>
+  <div class="passport-row">
+    <button type="button" id="sdvg-passport-save" disabled>Сохранить паспорт</button>
+    <button type="button" id="sdvg-passport-open" disabled>Открыть паспорт друга</button>
+    <input hidden type="file" id="sdvg-passport-file" accept=".json,application/json">
+  </div>
+  <div id="sdvg-passport-result" role="status"></div>
+  <p>В паспорт входят версия Minecraft, загрузчик и имена включённых JAR. Содержимое файлов и совместимость не проверяются. Ничего не устанавливается и не откатывается.</p>
+  <form method="dialog"><button id="sdvg-passport-close" autofocus>Готово</button></form>
+</dialog>
+<script src="passport.js" defer></script>
+<script src="passport-ui.js" defer></script>
 <div id="root"></div><script src="app.js"></script></body></html>

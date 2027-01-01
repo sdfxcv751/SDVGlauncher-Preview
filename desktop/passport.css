@@ -1,0 +1,9 @@
+#sdvg-passport:not([hidden]) { min-width:32px; height:32px; padding:4px; border:1px solid var(--sg-edge); border-radius:8px; font-size:1.2rem; color:var(--sg-fg); -webkit-app-region:no-drag }
+#sdvg-passport-dialog { width:min(580px,calc(100vw - 26px)); max-height:calc(100vh - 24px); overflow:auto; padding:16px; border:1px solid var(--sg-edge); border-radius:16px; color:var(--sg-fg); background:var(--sg-surface); overflow-wrap:anywhere }
+#sdvg-passport-dialog::backdrop { background:rgb(24 22 30 / .5) }
+#sdvg-passport-dialog :is(h3,p,details,form) { margin:8px 0 }
+#sdvg-passport-dialog button { white-space:normal; background:var(--sg-canvas); color:var(--sg-fg); border-color:var(--sg-edge) }
+#sdvg-passport-dialog :focus-visible { outline:2px solid var(--sg-ring) }
+#sdvg-passport-dialog :is(p,summary) { line-height:1.35 }
+.passport-row { display:flex; flex-wrap:wrap; gap:6px }
+@media (forced-colors:active) { #sdvg-passport-dialog :focus-visible { outline-color:Highlight } }

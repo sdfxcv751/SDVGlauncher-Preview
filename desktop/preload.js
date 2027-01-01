@@ -1,6 +1,8 @@
 const {contextBridge,ipcRenderer}=require('electron')
 contextBridge.exposeInMainWorld('sdvg',{
   send:(action,value='')=>ipcRenderer.send('command',action,value),
+  readPassport:()=>ipcRenderer.invoke('passport.read'),
+  savePassport:data=>ipcRenderer.invoke('passport.save',data),
   getZoom:()=>ipcRenderer.invoke('ui.zoom.get'),
   observeZoom:callback=>{
     if(typeof callback!=='function')return ()=>{}
