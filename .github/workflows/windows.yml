@@ -3,6 +3,8 @@ on:
   push:
     paths-ignore:
       - 'release/**'
+      - 'packaging/**'
+      - '.github/workflows/windows-installer.yml'
       - '.github/workflows/release-windows.yml'
   pull_request:
   workflow_dispatch:

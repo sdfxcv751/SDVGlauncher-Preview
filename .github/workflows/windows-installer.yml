@@ -1,0 +1,83 @@
+name: Windows EXE installer
+on:
+  push:
+    branches: [main]
+    paths: ['packaging/preview.iss']
+  workflow_dispatch:
+permissions:
+  contents: read
+  actions: read
+jobs:
+  installer:
+    if: github.repository_id == '1520622850'
+    runs-on: windows-latest
+    timeout-minutes: 18
+    permissions:
+      contents: write
+      actions: read
+    env:
+      GH_TOKEN: ${{ github.token }}
+      VERIFIED_RUN: '53152250017'
+      VERIFIED_COMMIT: 5f0fc8087642bc0b6182992b1a169c3e23e29c6d
+      RELEASE_TAG: v0.1.0-preview
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Fetch and verify the preview input
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $result = $null
+          for ($i=0; $i -lt 50; $i++) {
+            $result = gh run view $env:VERIFIED_RUN --repo $env:GITHUB_REPOSITORY --json headSha,status,conclusion | ConvertFrom-Json
+            if ($LASTEXITCODE -ne 0 -or $result.headSha -ne $env:VERIFIED_COMMIT) { throw 'Preview build mismatch.' }
+            if ($result.status -eq 'completed') { break }
+            Start-Sleep -Seconds 10
+          }
+          if ($result.conclusion -ne 'success') { throw 'Unverified or failed Windows release.' }
+          gh run download $env:VERIFIED_RUN --repo $env:GITHUB_REPOSITORY --name SDVGlauncher-win-x64 --dir preview-input
+          if ($LASTEXITCODE -ne 0 -or !(Test-Path 'preview-input/SDVGlauncher/SDVG.exe')) { throw 'Preview ZIP input missing.' }
+      - name: Build installer with pinned Inno Setup
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $download = Join-Path $env:RUNNER_TEMP 'inno-6.7.4.exe'
+          Invoke-WebRequest -UseBasicParsing 'https://github.com/jrsoftware/issrc/releases/download/is-6_7_4/innosetup-6.7.4.exe' -OutFile $download
+          $expected = 'a549929319f9120716677c685535ca4671e4b937b5fdc87e2585f32d8eb30e8c'
+          if ((Get-FileHash $download -Algorithm SHA256).Hash -ne $expected) { throw 'Inno Setup hash mismatch.' }
+          if ((Get-AuthenticodeSignature -FilePath $download).Status -ne 'Valid') { throw 'Inno Setup signature invalid.' }
+          $toolDir = Join-Path $env:RUNNER_TEMP 'sdvg-inno'
+          $setup = Start-Process -FilePath $download -ArgumentList @('/VERYSILENT','/SUPPRESSMSGBOXES','/NORESTART','/SP-',('/DIR=' + $toolDir)) -WindowStyle Hidden -Wait -PassThru
+          if ($setup.ExitCode -ne 0) { throw "Inno Setup compiler install failed: $($setup.ExitCode)." }
+          $output = Join-Path $PWD 'installer-out'
+          New-Item $output -ItemType Directory -Force | Out-Null
+          $source = (Resolve-Path 'preview-input/SDVGlauncher').Path
+          & (Join-Path $toolDir 'ISCC.exe') "/DSourceRoot=$source" "/O$output" 'packaging/preview.iss'
+          if ($LASTEXITCODE -ne 0) { throw 'Installer compile failed.' }
+      - name: Install, start and uninstall on clean runner
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $file = (Resolve-Path 'installer-out/SDVGlauncher-Setup-x64.exe').Path
+          $testDir = Join-Path $env:RUNNER_TEMP 'sdvg-test-install'
+          $p = Start-Process -FilePath $file -ArgumentList @('/VERYSILENT','/SUPPRESSMSGBOXES','/NORESTART','/SP-',('/DIR=' + $testDir)) -WindowStyle Hidden -Wait -PassThru
+          if ($p.ExitCode -ne 0 -or !(Test-Path (Join-Path $testDir 'SDVG.exe'))) { throw 'Install verification failed.' }
+          ./scripts/smoke-packaged.ps1 -LauncherDirectory $testDir
+          $uninstaller = Get-ChildItem -LiteralPath $testDir -Filter 'unins*.exe' -File | Select-Object -First 1
+          if (!$uninstaller) { throw 'Missing uninstaller.' }
+          $u = Start-Process -FilePath $uninstaller.FullName -ArgumentList @('/VERYSILENT','/SUPPRESSMSGBOXES','/NORESTART') -WindowStyle Hidden -Wait -PassThru
+          if ($u.ExitCode -ne 0 -or (Test-Path (Join-Path $testDir 'SDVG.exe'))) { throw 'Uninstall verification failed.' }
+      - name: Attach tested EXE to the preview release
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $file = 'installer-out/SDVGlauncher-Setup-x64.exe'
+          $sums = 'installer-out/SDVGlauncher-Setup-x64.exe.sha256'
+          $hex = (Get-FileHash $file -Algorithm SHA256).Hash.ToLowerInvariant()
+          [IO.File]::WriteAllText((Join-Path $PWD $sums), "$hex  SDVGlauncher-Setup-x64.exe" + [Environment]::NewLine)
+          $rel = gh release view $env:RELEASE_TAG --repo $env:GITHUB_REPOSITORY --json assets | ConvertFrom-Json
+          if ($LASTEXITCODE -ne 0) { throw 'Preview release not found.' }
+          if ($rel.assets.name -contains 'SDVGlauncher-Setup-x64.exe') { throw 'An installer already exists; refusing to overwrite it.' }
+          gh release upload $env:RELEASE_TAG $file $sums --repo $env:GITHUB_REPOSITORY
+          if ($LASTEXITCODE -ne 0) { throw 'Installer upload failed.' }
