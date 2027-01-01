@@ -1,6 +1,16 @@
 'use strict'
 const assert = require('node:assert/strict')
 module.exports = async function packagedSmoke(window) {
+  require('./window-bounds.fixture.cjs')
+  require('./startup-watch.fixture.cjs')
+  const area = require('electron').screen.getPrimaryDisplay().workArea
+  const actual = window.getBounds()
+  const expected = require('./window-bounds.cjs').initialWindowBounds(area)
+  assert.equal(actual.width, expected.width)
+  assert.equal(actual.height, expected.height)
+  assert.ok(actual.x >= area.x && actual.y >= area.y)
+  assert.ok(actual.x + actual.width <= area.x + area.width)
+  assert.ok(actual.y + actual.height <= area.y + area.height)
   const values = await window.webContents.executeJavaScript("(" + (async () => {
     const until = async check => {
       for (let i=0; i<120; i++) {

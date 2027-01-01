@@ -11,7 +11,8 @@ function nextZoom(input, previous) {
   if (input.type !== 'keyDown' || !input.control || input.alt || input.meta || input.isComposing || input.isAutoRepeat) return null
   if (input.key === '+' || input.key === '=' || input.code === 'NumpadAdd') return clamp(previous + STEP)
   if (input.key === '-' || input.code === 'NumpadSubtract') return clamp(previous - STEP)
-  if (!input.shift && (input.key === '0' || input.code === 'Numpad0')) return 1
+  // NumLock-off Ctrl+Insert must remain available for copying text.
+  if (!input.shift && input.key === '0') return 1
   return null
 }
 

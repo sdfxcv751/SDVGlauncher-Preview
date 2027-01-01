@@ -1,8 +1,10 @@
-const {app,BrowserWindow,ipcMain,dialog,nativeTheme} = require('electron')
+const {app,BrowserWindow,ipcMain,dialog,nativeTheme,screen} = require('electron')
 const {spawn} = require('node:child_process')
 const path = require('node:path')
 const readline = require('node:readline')
 const fs = require('node:fs')
+const { watchStartup } = require('./startup-watch.cjs')
+const { initialWindowBounds } = require('./window-bounds.cjs')
 const { bindZoom } = require('./zoom.cjs')
 const smokePath = process.env.SDVG_CI_SMOKE_RESULT
 const test = process.env.CI === 'true' && Boolean(smokePath) && process.argv.includes('--sdvg-ci-smoke')
@@ -16,7 +18,7 @@ app.on('window-all-closed',()=>app.quit())
 
 app.whenReady().then(async()=>{
   const root=app.isPackaged?path.join(__dirname,'backend'):path.resolve(__dirname,'../SDVGLauncher/bin/Release/net10.0')
-  window=new BrowserWindow({frame:false,roundedCorners:true,thickFrame:true,resizable:true,width:1240,height:790,minWidth:640,minHeight:396,show:false,
+  window=new BrowserWindow({frame:false,roundedCorners:true,thickFrame:true,resizable:true,...initialWindowBounds(screen.getPrimaryDisplay().workArea),show:false,
     autoHideMenuBar:true,backgroundColor:'#171119',icon:path.join(__dirname,'logo.png'),
     webPreferences:{preload:path.join(__dirname,'preload.js'),sandbox:true,contextIsolation:true,nodeIntegration:false}})
   if(!test) window.once('ready-to-show',()=>window.show())
@@ -61,11 +63,13 @@ app.whenReady().then(async()=>{
     const result=await dialog.showOpenDialog(window,{properties:['openFile'],filters:[{name:'Java',extensions:['exe']}]})
     return result.filePaths[0]
   })
+  let stopStartupWatch = () => {}
   window.on('close',e=>{
     if(closing)return
     if(current?.catalog?.isInstalling || current?.dialogPending&&!current?.isBusy){e.preventDefault();return}
     if(current?.isBusy && dialog.showMessageBoxSync(window,{message:'Прервать операцию и выйти?',buttons:['Остаться','Выйти']})===0){e.preventDefault();return}
     closing=true
+    stopStartupWatch()
     send('cancel'); send('quit'); host?.stdin?.end()
   })
   const bundled=app.isPackaged && fs.existsSync(path.join(root,'coreclr.dll'))
@@ -79,19 +83,29 @@ app.whenReady().then(async()=>{
     visualFix.on('error', () => {})
     visualFix.unref()
   }
-  function failed(){
+  function failed(stalled = false){
     if(closing)return
     closing=true
-    if(test) report('Не запустилось ядро лаунчера')
-    else dialog.showErrorBox('SDVGlauncher','Не удалось запустить ядро. Проверь, что архив распакован полностью и папка resources лежит рядом с SDVG.exe.')
+    stopStartupWatch()
+    if(stalled) host.kill()
+    const message = stalled
+      ? 'Лаунчер не запустился за 30 секунд. Закрой это сообщение и попробуй открыть SDVG.exe ещё раз.'
+      : 'Не удалось запустить ядро. Проверь, что архив распакован полностью и папка resources лежит рядом с SDVG.exe.'
+    if(test) report(message)
+    else dialog.showErrorBox('SDVGlauncher',message)
     app.exit(1)
   }
-  host.on('error',failed);host.on('exit',failed);host.stdin.on('error',failed)
+  const exited = () => failed()
+  host.on('error',exited);host.on('exit',exited);host.stdin.on('error',exited)
+  stopStartupWatch = watchStartup(() => failed(true))
   host.stderr.on('data',data=>console.error(data.toString().slice(0,300)))
   readline.createInterface({input:host.stdout}).on('line',line=>{
     if(!line.startsWith('SDVG:')||closing)return
     try {
-      current=JSON.parse(line.slice(5))
+      const snapshot=JSON.parse(line.slice(5))
+      if(!snapshot || typeof snapshot!=='object' || Array.isArray(snapshot))return
+      current=snapshot
+      stopStartupWatch()
       if(!window.isDestroyed())window.webContents.send('state',current)
     } catch(error) { console.error('Invalid backend message',error.message) }
   })
@@ -104,6 +118,7 @@ app.whenReady().then(async()=>{
     } catch (error) {
       report(String(error))
       closing=true
+      stopStartupWatch()
       host?.stdin?.end()
       app.exit(1)
     }
