@@ -1,7 +1,7 @@
 const {app,BrowserWindow,ipcMain,dialog,nativeTheme,screen} = require('electron')
 const {spawn} = require('node:child_process')
 const path = require('node:path')
-const { cleanPassport } = require('./passport.js')
+const { cleanPassport, encodePassport } = require('./passport.js')
 const readline = require('node:readline')
 const fs = require('node:fs')
 const { watchStartup } = require('./startup-watch.cjs')
@@ -69,11 +69,11 @@ app.whenReady().then(async()=>{
   })
   ipcMain.handle('passport.save', async (e, supplied) => {
     if (!isRenderer(e)) return false
-    const data = cleanPassport(supplied)
+    const encoded = encodePassport(supplied)
     const dest = await dialog.showSaveDialog(window, { title:'Сохранить паспорт сборки', defaultPath:'sdvg-build-passport.json',
       filters:[{ name:'Паспорт сборки (JSON)', extensions:['json'] }] })
     if (dest.canceled || !dest.filePath) return false
-    await fs.promises.writeFile(dest.filePath, JSON.stringify(data, null, 2) + '\n', 'utf8')
+    await fs.promises.writeFile(dest.filePath, encoded, 'utf8')
     return true
   })
   ipcMain.handle('ui.zoom.get',e=>isRenderer(e)?zoom.get():undefined)

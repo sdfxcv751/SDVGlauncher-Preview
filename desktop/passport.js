@@ -18,7 +18,8 @@ function comparePassports(current, reference) {
   return { version: a.version !== b.version, loader: key(a.loader) !== key(b.loader),
     missing: b.mods.filter(name => !local.has(key(name))), extra: a.mods.filter(name => !remote.has(key(name))) }
 }
-const api = { cleanPassport, comparePassports, MAX_BYTES }
+const encodePassport = data => JSON.stringify(cleanPassport(data), null, 2) + String.fromCharCode(10)
+const api = { cleanPassport, encodePassport, comparePassports, MAX_BYTES }
 if (typeof module !== 'undefined') module.exports = api
 else window.sdvgPassport = api
 })()
