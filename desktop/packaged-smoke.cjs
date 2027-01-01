@@ -99,5 +99,6 @@ module.exports = async function packagedSmoke(window) {
       return true
     }).toString() + ")()", true))
     assert.equal(compact,true)
+    await phase('Expeditions', () => require('./expedition-smoke.cjs')(contents))
   } finally { window.setBounds(original) }
 }
