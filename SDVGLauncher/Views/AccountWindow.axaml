@@ -25,7 +25,7 @@
         <Grid ColumnDefinitions="Auto,*" ColumnSpacing="14">
           <Border Width="58" Height="58" CornerRadius="29" Background="{DynamicResource AccentSoft}" ClipToBounds="True">
             <Grid>
-              <TextBlock Text="{Binding AccountInitial}" FontSize="22" FontWeight="Bold" Foreground="{DynamicResource AccentHover}" HorizontalAlignment="Center" VerticalAlignment="Center"/>
+              <Image Source="/Assets/icon.png" Stretch="UniformToFill"/>
               <Image Source="{Binding Avatar}" Stretch="UniformToFill"/>
             </Grid>
           </Border>

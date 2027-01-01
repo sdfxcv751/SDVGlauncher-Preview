@@ -51,4 +51,28 @@ module.exports = async function packagedSmoke(window) {
   assert.deepEqual(values, ['rose','night','night','rose','100%','Масштаб интерфейса: 100%'])
   const contents = window.webContents
   assert.ok(Math.abs(contents.getZoomFactor() - 1) < 0.02)
+  const original = window.getBounds()
+  window.setSize(Math.min(original.width, 800), Math.min(original.height, 620))
+  try {
+    const compact = await contents.executeJavaScript("(" + (async () => {
+      const pause = () => new Promise(resolve => setTimeout(resolve, 40))
+      for (let i=0; i<35 && !matchMedia('(max-width: 900px)').matches; i++) await pause()
+      const brand = document.querySelector('.mark img')
+      const account = document.querySelector('.sdvg-account-portrait')
+      const button = document.getElementById('sdvg-builds-toggle')
+      const panel = document.getElementById('sdvg-builds-panel')
+      const main = document.querySelector('.workspace > main')
+      await Promise.all([brand.decode(), account.decode()])
+      if (brand.currentSrc !== account.currentSrc || !brand.currentSrc.endsWith('/logo.png')) throw Error('Mixed launcher portraits')
+      if (!button.getClientRects().length || panel.getClientRects().length) throw Error('Incorrect narrow starting layout')
+      button.click()
+      if (button.getAttribute('aria-expanded') !== 'true' || !panel.getClientRects().length || !main.inert || document.activeElement !== panel)
+        throw Error('Narrow build list did not open')
+      document.dispatchEvent(new KeyboardEvent('keydown', { key:'Escape', bubbles:true, cancelable:true }))
+      if (button.getAttribute('aria-expanded') !== 'false' || panel.getClientRects().length || main.inert || document.activeElement !== button)
+        throw Error('Narrow build list did not close or restore focus')
+      return true
+    }).toString() + ")()", true)
+    assert.equal(compact,true)
+  } finally { window.setBounds(original) }
 }

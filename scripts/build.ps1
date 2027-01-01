@@ -38,6 +38,16 @@ $env:NUGET_PACKAGES = Join-Path $out '.nuget'
 & dotnet publish (Join-Path $root 'SDVGLauncher\SDVGLauncher.csproj') -c Release -m:1 -r win-x64 --self-contained true -o $backend
 if ($LASTEXITCODE -ne 0) { throw 'Backend build failed.' }
 $csc = Join-Path $env:WINDIR 'Microsoft.NET\Framework64\v4.0.30319\csc.exe'
+$iconPath = Join-Path $root 'SDVGLauncher\Assets\icon.ico'
+$nativePortrait = Join-Path $root 'SDVGLauncher\Assets\icon.png'
+if ((Get-FileHash (Join-Path $app 'logo.png')).Hash -ne (Get-FileHash $nativePortrait).Hash) { throw 'Launcher portrait sources differ.' }
+$iconTool = Join-Path $scratch 'windows-icon-tool.exe'
+& $csc /nologo /target:exe "/out:$iconTool" (Join-Path $root 'scripts\windows-icon.cs')
+if ($LASTEXITCODE -ne 0) { throw 'Windows icon helper build failed.' }
+& $iconTool (Join-Path $dest 'SDVG.exe') $iconPath
+if ($LASTEXITCODE -ne 0) { throw 'Windows launcher icon was not embedded.' }
+Remove-Item -LiteralPath $iconTool
+Copy-Item -LiteralPath $iconPath -Destination (Join-Path $dest 'SDVGlauncher.ico')
 & $csc /nologo /target:winexe "/out:$app\pearl-bridge-visual.exe" (Join-Path $root 'desktop\pearl-bridge-visual.cs')
 if ($LASTEXITCODE -ne 0) { throw 'Windows helper build failed.' }
 if ($ArtifactDirectory) {

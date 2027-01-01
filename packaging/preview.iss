@@ -1,7 +1,7 @@
 [Setup]
 AppId={{BFB3E04F-831D-4288-90B4-7D590CC9C9BE}
 AppName=SDVGlauncher Preview
-AppVersion=0.1.2
+AppVersion=0.1.3
 AppPublisher=SDVG
 AppPublisherURL=https://github.com/sdfxcv751/SDVGlauncher-Preview
 DefaultDirName={localappdata}\Programs\SDVGlauncher Preview
@@ -22,4 +22,4 @@ SetupIconFile=..\SDVGLauncher\Assets\icon.ico
 Source: "{#SourceRoot}\*"; DestDir: "{app}"; Flags: ignoreversion recursesubdirs createallsubdirs
 
 [Icons]
-Name: "{autoprograms}\SDVGlauncher Preview"; Filename: "{app}\SDVG.exe"; WorkingDir: "{app}"
+Name: "{autoprograms}\SDVGlauncher Preview"; Filename: "{app}\SDVG.exe"; WorkingDir: "{app}"; IconFilename: "{app}\SDVGlauncher.ico"

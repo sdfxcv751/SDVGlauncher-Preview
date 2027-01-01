@@ -100,7 +100,7 @@
           <Grid ColumnDefinitions="Auto,*,Auto">
             <Border Width="36" Height="36" CornerRadius="18" Background="{DynamicResource AccentSoft}" BorderBrush="{DynamicResource BorderSoft}" BorderThickness="1" ClipToBounds="True">
               <Grid>
-                <TextBlock Text="{Binding AccountInitial}" FontWeight="Bold" FontSize="14" Foreground="{DynamicResource AccentHover}" HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                <Image Source="/Assets/icon.png" Stretch="UniformToFill"/>
                 <Image Source="{Binding AccountAvatar}" Stretch="UniformToFill"/>
               </Grid>
             </Border>
