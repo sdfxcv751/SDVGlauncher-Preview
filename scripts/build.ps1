@@ -25,10 +25,12 @@ $actual = (Get-Item (Join-Path $ElectronDist $exeName)).VersionInfo.ProductVersi
 if ($actual -ne $version) { throw "Expected Electron $version; found $actual." }
 $scratch = Join-Path $out ("build-" + [guid]::NewGuid().ToString('N'))
 $dest = Join-Path $scratch 'SDVGlauncher'
-New-Item $dest -ItemType Directory -Force | Out-Null
-Get-ChildItem -LiteralPath $ElectronDist -Force | Where-Object Name -ne 'resources' | Copy-Item -Destination $dest -Recurse
-if ($exeName -ne 'SDVG.exe') { Rename-Item -LiteralPath (Join-Path $dest $exeName) -NewName SDVG.exe }
-$app = Join-Path $dest 'resources\app'
+$runtime = Join-Path $dest 'runtime'
+New-Item $runtime -ItemType Directory -Force | Out-Null
+Get-ChildItem -LiteralPath $ElectronDist -Force | Where-Object Name -ne 'resources' | Copy-Item -Destination $runtime -Recurse
+Rename-Item -LiteralPath (Join-Path $runtime $exeName) -NewName SDVG-runtime.exe
+if ((Get-FileHash (Join-Path $runtime 'SDVG-runtime.exe')).Hash -ne (Get-FileHash (Join-Path $ElectronDist $exeName)).Hash) { throw 'Unexpected runtime change.' }
+$app = Join-Path $runtime 'resources\app'
 New-Item $app -ItemType Directory -Force | Out-Null
 Get-ChildItem (Join-Path $root 'desktop') -File | Where-Object Extension -ne '.cs' | Copy-Item -Destination $app
 Copy-Item -LiteralPath (Join-Path $root 'THIRD-PARTY-NOTICES.txt') -Destination $dest
@@ -41,16 +43,9 @@ $csc = Join-Path $env:WINDIR 'Microsoft.NET\Framework64\v4.0.30319\csc.exe'
 $iconPath = Join-Path $root 'SDVGLauncher\Assets\icon.ico'
 $nativePortrait = Join-Path $root 'SDVGLauncher\Assets\icon.png'
 if ((Get-FileHash (Join-Path $app 'logo.png')).Hash -ne (Get-FileHash $nativePortrait).Hash) { throw 'Launcher portrait sources differ.' }
-$iconTool = Join-Path $scratch 'windows-icon-tool.exe'
-& $csc /nologo /target:exe "/out:$iconTool" (Join-Path $root 'scripts\windows-icon.cs')
-if ($LASTEXITCODE -ne 0) { throw 'Windows icon helper build failed.' }
-if ($env:CI -eq 'true') {
-    Write-Output 'Testing app before embedding EXE resources.'
-    & (Join-Path $root 'scripts\smoke-packaged.ps1') -LauncherDirectory $dest
-}
-& $iconTool (Join-Path $dest 'SDVG.exe') $iconPath
-if ($LASTEXITCODE -ne 0) { throw 'Windows launcher icon was not embedded.' }
-Remove-Item -LiteralPath $iconTool
+& $csc /nologo /target:winexe /reference:System.Windows.Forms.dll "/win32icon:$iconPath" "/out:$dest\SDVG.exe" (Join-Path $root 'scripts\windows-entry.cs')
+if ($LASTEXITCODE -ne 0) { throw 'Windows launcher entry build failed.' }
+Write-Output 'PASS: built the branded launcher entry without editing Electron.'
 Copy-Item -LiteralPath $iconPath -Destination (Join-Path $dest 'SDVGlauncher.ico')
 & $csc /nologo /target:winexe "/out:$app\pearl-bridge-visual.exe" (Join-Path $root 'desktop\pearl-bridge-visual.cs')
 if ($LASTEXITCODE -ne 0) { throw 'Windows helper build failed.' }
