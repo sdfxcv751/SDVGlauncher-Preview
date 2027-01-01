@@ -13,6 +13,7 @@ async function main() {
     if (!page) await pause(250)
   }
   assert.ok(page, 'Launcher renderer missing')
+  if (mode === 'verify') assert.match(page.url, /\/runtime\/resources\/app\/index\.html$/i)
   const socket = new WebSocket(page.webSocketDebuggerUrl)
   await new Promise((ok,fail) => {
     socket.addEventListener('open', ok, {once:true})
@@ -58,8 +59,8 @@ async function main() {
         document.getElementById('sdvg-zoom-close').click()
       } else {
         await until(() => zoom.textContent === '110%' && root.dataset.theme === 'night')
-        const brand = document.querySelector('.mark img')
-        const profile = document.querySelector('.sdvg-account-portrait')
+        const brand = await until(() => document.querySelector('.mark img'))
+        const profile = await until(() => document.querySelector('.sdvg-account-portrait'))
         await Promise.all([brand.decode(), profile.decode()])
         if (brand.currentSrc !== profile.currentSrc || !profile.currentSrc.endsWith('/logo.png')) throw Error('Upgrade reverted the portrait')
       }
