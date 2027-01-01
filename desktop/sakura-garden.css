@@ -1,0 +1,36 @@
+/* SDVGlauncher · Сад сакуры. Renderer-only theme. */
+:root{--garden-text:#30243c;--garden-muted:#665571;--garden-panel:#fff8fc;--garden-edge:#ead4e4;--garden-glow:#fbe2f0;--garden-shadow:#4d2a4a1f;--garden-active:#8b2f59;--garden-ring:#9e3b6b;--garden-shell:#f9edf5;--garden-surface:#fffafe}
+:root[data-theme=night]{--garden-text:#f9edf8;--garden-muted:#c7afc9;--garden-panel:#261e32;--garden-edge:#49364f;--garden-glow:#392437;--garden-shadow:#07060b65;--garden-active:#ffc2dc;--garden-ring:#ffafd3;--garden-shell:#181520;--garden-surface:#201a2a}
+html[data-theme] body{color:var(--garden-text);background:var(--garden-shell)}
+html[data-theme] .shell{background:radial-gradient(ellipse at 30% 0%,var(--garden-glow),transparent 62%),var(--garden-shell)}
+html[data-theme] .shell header,html[data-theme] .shell nav,html[data-theme] .workspace footer,html[data-theme] .workspace aside{color:var(--garden-text);background:var(--garden-panel);border-color:var(--garden-edge)}
+.shell header strong{font-weight:850;letter-spacing:-.02em}
+.shell header .mark{border-color:#eaa4c8;box-shadow:0 0 15px #f477b252}
+html[data-theme] .shell nav button[aria-current=true]{color:var(--garden-active);background:var(--garden-glow)}
+html[data-theme] .shell nav button[aria-current=true]:before{background:#e676ad}
+html[data-theme] .workspace .announcement{background:var(--garden-glow);color:var(--garden-active)}
+html[data-theme] .workspace h1,html[data-theme] .workspace h2{color:var(--garden-text);letter-spacing:-.035em;font-weight:850}
+html[data-theme] .page .hero{position:relative;isolation:isolate;display:grid;place-items:end start;min-height:290px;height:clamp(290px,42vh,490px);padding:clamp(18px,3vw,42px);border:1px solid #ffd1ed50;border-radius:26px;background:#47263b;box-shadow:0 15px 32px var(--garden-shadow);overflow:hidden}
+html[data-theme] .page .hero>img{display:block;position:absolute;inset:0;object-fit:cover;object-position:58% 49%;width:100%;height:100%;z-index:-3;filter:saturate(.88) contrast(1.02)}
+html[data-theme] .page .hero::after{content:"";position:absolute;inset:0;z-index:-2;pointer-events:none;background:linear-gradient(90deg,#211228d9 0%,#28162b94 29%,#25152824 75%),linear-gradient(0deg,#2c152add,transparent 58%)}
+html[data-theme] .hero-content{display:grid;justify-items:start;gap:7px;align-self:end;width:min(100%,520px);color:#fff7ff;text-shadow:0 2px 8px #170e22}
+html[data-theme] .hero-kicker{display:flex;align-items:center;gap:9px;font-size:10px;font-weight:850;letter-spacing:.28em;color:#ffd9ec;text-transform:uppercase}
+.hero-kicker::before{content:"";display:inline-block;width:19px;height:1px;background:#ffd9ec}
+html[data-theme] .hero-title{display:block;font:800 clamp(29px,4.2vw,57px)/.98 Manrope,Segoe UI,sans-serif;letter-spacing:-.075em;text-wrap:balance}
+html[data-theme] .hero-copy{font-size:clamp(11px,1.3vw,14px);color:#fff1f9;margin:1px 48px 6px 0}
+html[data-theme] .hero .launch{position:relative;min-width:0;max-width:100%;padding:11px 20px;align-items:flex-start;border-radius:13px;border:1px solid #ffe3f1;color:#3b1732;background:linear-gradient(120deg,#fff1f8,#f5aad0 95%);box-shadow:0 6px 18px #24122572;text-shadow:none;font-size:19px}
+html[data-theme] .hero .launch small{color:#522845;font-size:11px}
+html[data-theme] .hero .launch:enabled:hover{background:#fff3fa;color:#3b1732}
+html[data-theme] .hero .launch:disabled{filter:saturate(.45)}
+html[data-theme] .hero>button:last-child{background:#2c1a34d9;color:#fff4fb;border:1px solid #f8cce76a;bottom:15px;right:15px}
+html[data-theme] .hero>button:last-child:hover{background:#583752}
+html[data-theme] .hero>button:focus-visible,html[data-theme] .hero .launch:focus-visible{outline:2px solid #fff;outline-offset:3px}
+html[data-theme] .news button,html[data-theme] .library button{color:var(--garden-text);background:var(--garden-surface);border:1px solid var(--garden-edge);border-radius:17px}
+html[data-theme] .news button:hover,html[data-theme] .library button:hover{border-color:var(--garden-ring);background:var(--garden-glow)}
+html[data-theme] .news small,html[data-theme] .workspace .heading button{color:var(--garden-active)}
+html[data-theme] .news p,html[data-theme] .workspace footer,html[data-theme] .workspace .crumb{color:var(--garden-muted)}
+html[data-theme] .workspace aside{box-shadow:inset 1px 0 var(--garden-edge)}
+html[data-theme] .workspace :focus-visible{outline-color:var(--garden-ring)}
+@media(max-width:900px){html[data-theme] .page .hero{height:clamp(252px,43vh,380px);min-height:252px}}
+@media(max-height:600px){html[data-theme] .page .hero{min-height:203px;height:203px;padding:14px 20px}.hero-content{gap:4px}html[data-theme] .hero-title{font-size:clamp(26px,4vw,36px)}html[data-theme] .hero .launch{padding:7px 13px;font-size:15px}}
+@media(prefers-reduced-motion:reduce){.hero *, .hero *::before,.hero *::after{animation:none!important;transition:none!important}}

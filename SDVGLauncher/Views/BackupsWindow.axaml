@@ -1,0 +1,108 @@
+<Window xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:vm="using:SDVGLauncher.ViewModels"
+        xmlns:models="using:SDVGLauncher.Models"
+        xmlns:ic="using:FluentIcons.Avalonia"
+        x:Class="SDVGLauncher.Views.BackupsWindow"
+        x:DataType="vm:BackupsViewModel"
+        Title="Резервные копии"
+        Width="920" Height="600"
+        MinWidth="780" MinHeight="500"
+        Background="{DynamicResource BgDeep}"
+        WindowStartupLocation="CenterOwner">
+
+  <Grid RowDefinitions="Auto,*,Auto" Margin="22,20,22,18">
+
+    <Grid Grid.Row="0" ColumnDefinitions="Auto,*,Auto" ColumnSpacing="12" Margin="0,0,0,14">
+      <Border Width="44" Height="44" CornerRadius="9" Background="{DynamicResource AccentSoft}" BorderBrush="{DynamicResource BorderSoft}" BorderThickness="1">
+        <ic:FluentIcon Icon="History" IconSize="Size20" Foreground="#FFFFFF" HorizontalAlignment="Center" VerticalAlignment="Center"/>
+      </Border>
+      <StackPanel Grid.Column="1" VerticalAlignment="Center" Spacing="2">
+        <TextBlock Text="Резервные копии" Classes="h1"/>
+        <TextBlock Text="ZIP-архивы экземпляров. Выберите копию и экземпляр, чтобы восстановить или удалить архив." Classes="sub" TextTrimming="CharacterEllipsis"/>
+      </StackPanel>
+      <StackPanel Grid.Column="2" Orientation="Horizontal" Spacing="8" VerticalAlignment="Center">
+        <Button Classes="tool" Command="{Binding OpenFolderCommand}" ToolTip.Tip="Открыть папку backups">
+          <StackPanel Orientation="Horizontal" Spacing="7">
+            <ic:FluentIcon Icon="FolderOpen" IconSize="Size16" Foreground="{DynamicResource TextMain}"/>
+            <TextBlock Text="Папка копий" VerticalAlignment="Center"/>
+          </StackPanel>
+        </Button>
+        <Button Classes="tool" Command="{Binding RefreshCommand}" ToolTip.Tip="Обновить список архивов">
+          <StackPanel Orientation="Horizontal" Spacing="7">
+            <ic:FluentIcon Icon="ArrowSync" IconSize="Size16" Foreground="{DynamicResource TextMain}"/>
+            <TextBlock Text="Обновить" VerticalAlignment="Center"/>
+          </StackPanel>
+        </Button>
+      </StackPanel>
+    </Grid>
+
+    <Grid Grid.Row="1" ColumnDefinitions="*,320" ColumnSpacing="14">
+
+      <!-- Список копий -->
+      <Border Classes="card" Padding="10">
+        <Grid RowDefinitions="Auto,*">
+          <Grid ColumnDefinitions="*,Auto" Margin="6,2,6,8">
+            <TextBlock Text="Архивы" Classes="h"/>
+            <TextBlock Grid.Column="1" Text="{Binding Items.Count}" Classes="faint"/>
+          </Grid>
+          <Grid Grid.Row="1">
+            <TextBlock Text="Резервных копий пока нет. Создайте копию кнопкой с дискетой в шапке экземпляра на главном экране."
+                       Classes="sub" IsVisible="{Binding IsEmpty}" TextWrapping="Wrap" TextAlignment="Center"
+                       HorizontalAlignment="Center" VerticalAlignment="Center" MaxWidth="340"/>
+            <ListBox Classes="flat" ItemsSource="{Binding Items}" SelectedItem="{Binding SelectedBackup, Mode=TwoWay}">
+              <ListBox.ItemTemplate>
+                <DataTemplate x:DataType="vm:BackupEntry">
+                  <Grid ColumnDefinitions="Auto,*" ColumnSpacing="11" Margin="2,3">
+                    <Border Width="36" Height="36" CornerRadius="9" Background="{DynamicResource AccentSoft}">
+                      <ic:FluentIcon Icon="History" IconSize="Size16" Foreground="{DynamicResource AccentHover}" HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                    </Border>
+                    <StackPanel Grid.Column="1" VerticalAlignment="Center" Spacing="1">
+                      <TextBlock Text="{Binding FileName}" FontSize="13" FontWeight="SemiBold" Foreground="{DynamicResource TextMain}" TextTrimming="CharacterEllipsis"/>
+                      <TextBlock Text="{Binding MetaText}" Classes="faint"/>
+                    </StackPanel>
+                  </Grid>
+                </DataTemplate>
+              </ListBox.ItemTemplate>
+            </ListBox>
+          </Grid>
+        </Grid>
+      </Border>
+
+      <!-- Действия -->
+      <Border Grid.Column="1" Classes="card">
+        <StackPanel Spacing="12">
+          <TextBlock Text="Восстановление" Classes="h2"/>
+          <TextBlock Text="Архив распаковывается в папку выбранного экземпляра. Существующие файлы с теми же именами будут заменены." Classes="sub" TextWrapping="Wrap"/>
+          <StackPanel Spacing="6">
+            <TextBlock Text="Экземпляр назначения" Classes="label"/>
+            <ComboBox ItemsSource="{Binding Instances}" SelectedItem="{Binding TargetInstance, Mode=TwoWay}" HorizontalAlignment="Stretch"/>
+          </StackPanel>
+          <StackPanel Spacing="6">
+            <TextBlock Text="Выбранный архив" Classes="label"/>
+            <Border Background="{DynamicResource BgInput}" CornerRadius="10" Padding="12" BorderBrush="{DynamicResource BorderSoft}" BorderThickness="1">
+              <StackPanel Spacing="2">
+                <TextBlock Text="{Binding SelectedBackup.FileName}" FontSize="13" FontWeight="SemiBold" Foreground="{DynamicResource TextMain}" TextWrapping="Wrap"/>
+                <TextBlock Text="{Binding SelectedBackup.MetaText}" Classes="faint"/>
+              </StackPanel>
+            </Border>
+          </StackPanel>
+          <Button Classes="primary" HorizontalAlignment="Stretch" HorizontalContentAlignment="Center" Command="{Binding RestoreCommand}">
+            <StackPanel Orientation="Horizontal" Spacing="8">
+              <ic:FluentIcon Icon="ArrowDownload" IconSize="Size16" Foreground="#FFFFFF"/>
+              <TextBlock Text="Восстановить в экземпляр" Foreground="#FFFFFF" FontWeight="Bold"/>
+            </StackPanel>
+          </Button>
+          <Button Classes="danger" HorizontalAlignment="Stretch" HorizontalContentAlignment="Center" Command="{Binding DeleteCommand}" Content="Удалить архив"/>
+          <TextBlock Text="{Binding Status}" Classes="sub" TextWrapping="Wrap"/>
+        </StackPanel>
+      </Border>
+    </Grid>
+
+    <Grid Grid.Row="2" ColumnDefinitions="*,Auto" Margin="0,14,0,0">
+      <TextBlock Text="Копии создаются кнопкой с дискетой в шапке экземпляра" Classes="faint" VerticalAlignment="Center"/>
+      <Button Grid.Column="1" Classes="primary" Click="Close_Click" Content="Закрыть"/>
+    </Grid>
+  </Grid>
+</Window>
+

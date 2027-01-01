@@ -1,0 +1,262 @@
+<Window xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:vm="using:SDVGLauncher.ViewModels"
+        xmlns:models="using:SDVGLauncher.Models"
+        xmlns:ic="using:FluentIcons.Avalonia"
+        x:Class="SDVGLauncher.Views.MainWindow"
+        x:DataType="vm:MainViewModel"
+        Title="SDVG Launcher"
+        Width="1160" Height="700"
+        MinWidth="640" MinHeight="396"
+        Background="{DynamicResource BgDeep}"
+        WindowStartupLocation="CenterScreen">
+
+  <Grid Classes="reveal" ColumnDefinitions="228,*">
+
+    <!-- ЛЕВАЯ ПАНЕЛЬ -->
+    <Border Grid.Column="0" Background="{DynamicResource SideGrad}" BorderBrush="{DynamicResource BorderSoft}" BorderThickness="0,0,1,0">
+      <Grid RowDefinitions="Auto,Auto,*,Auto,Auto" Margin="12">
+
+        <!-- Логотип -->
+        <StackPanel Grid.Row="0" Orientation="Horizontal" Spacing="11" Margin="0,0,0,12">
+          <Border Width="36" Height="36" CornerRadius="8" ClipToBounds="True">
+            <Image Source="/Assets/icon.png" Stretch="UniformToFill"/>
+          </Border>
+          <StackPanel VerticalAlignment="Center">
+            <TextBlock Text="SDVG Launcher" FontSize="16" FontWeight="Bold" Foreground="{DynamicResource TextMain}"/>
+            <TextBlock Text="Minecraft Java Edition" Classes="faint"/>
+          </StackPanel>
+        </StackPanel>
+
+        <!-- Навигация -->
+        <Grid Grid.Row="1" ColumnDefinitions="*,Auto,Auto,Auto" ColumnSpacing="4" Margin="0,0,0,12">
+          <Button Classes="tool" Content="Каталог" Command="{Binding OpenCatalogCommand}" HorizontalAlignment="Stretch" Padding="4,8"/>
+          <Button Grid.Column="1" Classes="tool" Command="{Binding ImportModpackCommand}" ToolTip.Tip="Импорт модпака" AutomationProperties.Name="Импорт модпака" Padding="8">
+            <ic:FluentIcon Icon="ArrowDownload" IconSize="Size16" Foreground="{DynamicResource TextMain}"/>
+          </Button>
+          <Button Grid.Column="2" Classes="tool" Command="{Binding OpenCreateProfileCommand}" ToolTip.Tip="Новый профиль" AutomationProperties.Name="Новый профиль" Padding="8">
+            <ic:FluentIcon Icon="Add" IconSize="Size16" Foreground="{DynamicResource TextMain}"/>
+          </Button>
+          <Button Grid.Column="3" Classes="tool" Command="{Binding OpenGameSettingsCommand}" ToolTip.Tip="Настройки игры" AutomationProperties.Name="Настройки игры" Padding="8">
+            <ic:FluentIcon Icon="Settings" IconSize="Size16" Foreground="{DynamicResource TextMain}"/>
+          </Button>
+        </Grid>
+
+        <!-- Сборки -->
+        <Grid Grid.Row="2" RowDefinitions="Auto,Auto,*,Auto">
+          <Grid Grid.Row="0" ColumnDefinitions="*,Auto" Margin="2,0,0,8">
+            <StackPanel Orientation="Horizontal" Spacing="8" VerticalAlignment="Center">
+              <TextBlock Text="Сборки" FontSize="13" FontWeight="SemiBold" Foreground="{DynamicResource TextMain}"/>
+              <Border Background="{DynamicResource BgInput}" CornerRadius="6" Padding="7,2">
+                <TextBlock Text="{Binding InstancesCountText}" Classes="faint"/>
+              </Border>
+            </StackPanel>
+
+          </Grid>
+
+          <StackPanel Grid.Row="1" Spacing="6" Margin="0,0,0,8">
+            <Grid ColumnDefinitions="*,Auto" ColumnSpacing="5">
+              <TextBox Text="{Binding InstanceSearch, Mode=TwoWay}" PlaceholderText="Поиск сборок" FontSize="12" MinHeight="32" Padding="9,5"/>
+              <Button Grid.Column="1" Classes="tool" Command="{Binding ClearInstanceSearchCommand}" Content="×" ToolTip.Tip="Очистить поиск" AutomationProperties.Name="Очистить поиск" Padding="9,4"/>
+            </Grid>
+            <ComboBox ItemsSource="{Binding SortModes}" SelectedItem="{Binding SelectedSortMode, Mode=TwoWay}" HorizontalAlignment="Stretch" FontSize="12" MinHeight="30" Padding="9,4"/>
+          </StackPanel>
+
+          <Grid Grid.Row="2">
+            <TextBlock Text="Ничего не найдено" Classes="faint" HorizontalAlignment="Center" VerticalAlignment="Center" IsVisible="{Binding SearchEmpty}"/>
+            <ListBox Classes="instances"
+                     ItemsSource="{Binding FilteredInstances}"
+                     SelectedItem="{Binding SelectedInstance, Mode=TwoWay}">
+              <ListBox.ItemTemplate>
+                <DataTemplate x:DataType="models:InstanceModel">
+                  <Border Padding="8,4" CornerRadius="12">
+                    <Grid ColumnDefinitions="Auto,*">
+                      <Border Width="38" Height="38" CornerRadius="8" Background="{DynamicResource AccentSoft}" BorderBrush="{DynamicResource BorderSoft}" BorderThickness="1">
+                        <TextBlock Text="{Binding Initial}" FontWeight="Bold" FontSize="16" Foreground="{DynamicResource Accent}" HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                      </Border>
+                      <StackPanel Grid.Column="1" Margin="11,0,0,0" VerticalAlignment="Center" Spacing="1">
+                        <TextBlock Text="{Binding Name}" FontSize="13" FontWeight="SemiBold" Foreground="{DynamicResource TextMain}" TextTrimming="CharacterEllipsis"/>
+                        <TextBlock Text="{Binding MetaText}" Classes="faint" TextTrimming="CharacterEllipsis"/>
+                      </StackPanel>
+                    </Grid>
+                  </Border>
+                </DataTemplate>
+              </ListBox.ItemTemplate>
+            </ListBox>
+          </Grid>
+
+          <Grid Grid.Row="3" ColumnDefinitions="*,Auto,Auto" ColumnSpacing="4" Margin="0,8,0,0">
+            <Button Classes="tool" HorizontalAlignment="Stretch" Command="{Binding AddCommand}" Content="Создать"/>
+            <Button Classes="tool" Command="{Binding RefreshInstancesCommand}" Padding="8" ToolTip.Tip="Обновить список" AutomationProperties.Name="Обновить список" Grid.Column="1"><ic:FluentIcon Icon="ArrowSync" IconSize="Size16" Foreground="{DynamicResource TextMain}"/></Button>
+            <Button Classes="tool" Command="{Binding DeleteCommand}" Padding="8" ToolTip.Tip="Удалить из списка" AutomationProperties.Name="Удалить из списка" Grid.Column="2" IsEnabled="{Binding CanLaunch}"><ic:FluentIcon Icon="Delete" IconSize="Size16" Foreground="{DynamicResource TextMain}"/></Button>
+          </Grid>
+        </Grid>
+
+        <!-- Сводка -->
+        <TextBlock Grid.Row="3" Text="{Binding SummaryText}" Classes="faint" HorizontalAlignment="Center" Margin="0,10,0,0" TextTrimming="CharacterEllipsis"/>
+
+        <!-- Аккаунт -->
+        <Button Grid.Row="4" Classes="account" Command="{Binding OpenAccountCommand}" Margin="0,10,0,0" ToolTip.Tip="Управление аккаунтом">
+          <Grid ColumnDefinitions="Auto,*,Auto">
+            <Border Width="36" Height="36" CornerRadius="18" Background="{DynamicResource AccentSoft}" BorderBrush="{DynamicResource BorderSoft}" BorderThickness="1" ClipToBounds="True">
+              <Grid>
+                <TextBlock Text="{Binding AccountInitial}" FontWeight="Bold" FontSize="14" Foreground="{DynamicResource AccentHover}" HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                <Image Source="{Binding AccountAvatar}" Stretch="UniformToFill"/>
+              </Grid>
+            </Border>
+            <StackPanel Grid.Column="1" Margin="10,0,0,0" VerticalAlignment="Center">
+              <TextBlock Text="{Binding LoggedInName}" FontSize="13" FontWeight="SemiBold" Foreground="{DynamicResource TextMain}" TextTrimming="CharacterEllipsis"/>
+              <TextBlock Text="{Binding AccountStatus}" Classes="faint"/>
+            </StackPanel>
+            <ic:FluentIcon Grid.Column="2" Icon="Settings" IconSize="Size16" Foreground="{DynamicResource TextDim}" VerticalAlignment="Center"/>
+          </Grid>
+        </Button>
+      </Grid>
+    </Border>
+
+    <Grid Grid.Column="1" RowDefinitions="*,Auto" Margin="16">
+      <ScrollViewer>
+        <StackPanel Spacing="{StaticResource Space16}" Margin="0,0,4,0">
+          <!-- Панорама тайги, Wikimedia Commons, CC BY 3.0 -->
+          <Border CornerRadius="{StaticResource PanelRadius}" ClipToBounds="True" Background="{DynamicResource BgCard}">
+            <Grid MinHeight="184">
+              <Border>
+                <Border.Background>
+                  <ImageBrush Source="/Assets/bg.jpg" Stretch="UniformToFill"/>
+                </Border.Background>
+              </Border>
+              <Border>
+                <Border.Background>
+                  <LinearGradientBrush StartPoint="0%,0%" EndPoint="100%,0%">
+                    <GradientStop Offset="0" Color="#FA0A110D"/>
+                    <GradientStop Offset="0.68" Color="#A00A110D"/>
+                    <GradientStop Offset="1" Color="#440A110D"/>
+                  </LinearGradientBrush>
+                </Border.Background>
+              </Border>
+              <StackPanel Margin="16" Spacing="8" VerticalAlignment="Center" IsVisible="{Binding HasSelection}">
+                <StackPanel Orientation="Horizontal" Spacing="12">
+                  <TextBlock VerticalAlignment="Center" Text="{Binding InstanceVersionText}" Classes="link"/>
+                  <TextBlock Text="{Binding InstanceLoaderText}" VerticalAlignment="Center" Classes="h"/>
+                  <Button Classes="tool" Command="{Binding EditAtPageCommand}" Padding="8" ToolTip.Tip="Версия и загрузчик" AutomationProperties.Name="Версия и загрузчик" IsEnabled="{Binding CanLaunch}" CommandParameter="Версия и загрузчик" MinHeight="32" Height="24"><ic:FluentIcon Icon="Edit" IconSize="Size16" Foreground="{DynamicResource TextMain}"/></Button>
+                </StackPanel>
+                <TextBlock Text="{Binding InstanceTitle}" ToolTip.Tip="{Binding InstanceTitle}" Classes="h1" TextTrimming="CharacterEllipsis"/>
+                <StackPanel Orientation="Horizontal" Spacing="16">
+                  <TextBlock Text="{Binding PlaytimeText}" Classes="sub"/>
+                  <TextBlock Text="{Binding LastPlayedText}" Classes="sub"/>
+                </StackPanel>
+                <StackPanel Orientation="Horizontal" Spacing="8" Margin="0,8,0,0">
+                  <Button Classes="launch" Command="{Binding LaunchCommand}" IsVisible="{Binding !IsRunning}" Width="144" Height="44" Padding="12,8">
+                    <StackPanel Orientation="Horizontal" Spacing="8">
+                      <ic:FluentIcon Icon="Play" IconSize="Size20" Foreground="White"/>
+                      <TextBlock Text="{Binding LaunchButtonText}" FontSize="14" FontWeight="Bold" Foreground="White"/>
+                    </StackPanel>
+                  </Button>
+                  <Button Classes="danger" Command="{Binding StopGameCommand}" IsVisible="{Binding IsRunning}" Content="Остановить игру" Height="44"/>
+                  <Button Classes="tool" Command="{Binding EditCommand}" Padding="8" ToolTip.Tip="Настройки сборки" AutomationProperties.Name="Настройки сборки" IsEnabled="{Binding CanLaunch}"><ic:FluentIcon Icon="Settings" IconSize="Size16" Foreground="{DynamicResource TextMain}"/></Button>
+                  <Button Classes="tool" Command="{Binding OpenInstanceFolderCommand}" Padding="8" ToolTip.Tip="Папка сборки" AutomationProperties.Name="Папка сборки" ><ic:FluentIcon Icon="FolderOpen" IconSize="Size16" Foreground="{DynamicResource TextMain}"/></Button>
+                  <Button Classes="tool" Command="{Binding DuplicateCommand}" Padding="8" ToolTip.Tip="Копировать настройки сборки" AutomationProperties.Name="Копировать настройки сборки" IsEnabled="{Binding CanLaunch}"><ic:FluentIcon Icon="Copy" IconSize="Size16" Foreground="{DynamicResource TextMain}"/></Button>
+                  <Button Classes="tool" Command="{Binding BackupCommand}" Padding="8" ToolTip.Tip="Создать резервную копию" AutomationProperties.Name="Создать резервную копию" IsEnabled="{Binding CanLaunch}"><ic:FluentIcon Icon="History" IconSize="Size16" Foreground="{DynamicResource TextMain}"/></Button>
+                </StackPanel>
+              </StackPanel>
+              <StackPanel Margin="20" Spacing="12" VerticalAlignment="Center" IsVisible="{Binding LibraryEmpty}">
+                <TextBlock Classes="h1" Text="Первая сборка"/>
+                <TextBlock Classes="sub" TextWrapping="Wrap" Text="Выберите версию игры или установите готовый модпак."/>
+                <WrapPanel>
+                  <Button Classes="primary" Content="Создать сборку" Command="{Binding AddCommand}" Margin="0,0,8,4"/>
+                  <Button Classes="tool" Content="Каталог модпаков" Command="{Binding OpenCatalogModpacksCommand}"/>
+                </WrapPanel>
+              </StackPanel>
+              <StackPanel Margin="20" Spacing="12" VerticalAlignment="Center" IsVisible="{Binding SearchEmpty}">
+                <TextBlock Classes="h2" Text="Нет подходящих сборок"/>
+                <TextBlock Classes="sub" Text="Проверьте название, версию или загрузчик."/>
+                <Button Classes="tool" Content="Сбросить поиск" Command="{Binding ClearInstanceSearchCommand}"/>
+              </StackPanel>
+            </Grid>
+          </Border>
+          <StackPanel Spacing="8" IsVisible="{Binding HasSelection}">
+            <WrapPanel>
+              <TextBlock Classes="sub" Text="{Binding RamInfoText}" Margin="0,0,16,4" MaxWidth="200" TextTrimming="CharacterEllipsis"/>
+              <TextBlock Classes="sub" Text="{Binding JavaInfoText}" Margin="0,0,16,4" MaxWidth="200" TextTrimming="CharacterEllipsis"/>
+              <TextBlock Classes="sub" Text="{Binding DiskInfoText}" Margin="0,0,16,4" MaxWidth="200" TextTrimming="CharacterEllipsis"/>
+            </WrapPanel>
+            <TextBlock Classes="sub" Text="{Binding GameMenuInfo}" TextWrapping="Wrap" Margin="0,0,0,4"/>
+            <Grid ColumnDefinitions="*,Auto,Auto" ColumnSpacing="8">
+              <TextBlock Text="Содержимое" Classes="h2" VerticalAlignment="Center"/>
+              <Button Grid.Column="1" Classes="tool" Content="Наборы" Command="{Binding OpenPresetsCommand}"/>
+              <Button Classes="tool" Command="{Binding RefreshCurrentCommand}" Padding="8" ToolTip.Tip="Обновить статистику" AutomationProperties.Name="Обновить статистику" Grid.Column="2"><ic:FluentIcon Icon="ArrowSync" IconSize="Size16" Foreground="{DynamicResource TextMain}"/></Button>
+            </Grid>
+            <Border Classes="card" Padding="12,4">
+              <StackPanel>
+              <Grid ColumnDefinitions="24,*,Auto,Auto,Auto" ColumnSpacing="8" Height="44">
+                <ic:FluentIcon Icon="PuzzlePiece" IconSize="Size20" Foreground="{DynamicResource Accent}" VerticalAlignment="Center"/>
+                <TextBlock Grid.Column="1" Text="Моды" Classes="h" VerticalAlignment="Center"/>
+                <TextBlock Grid.Column="2" Text="{Binding ModsCount}" Classes="sub" VerticalAlignment="Center"/>
+                <Button Grid.Column="3" Classes="tool" Width="104" Content="Управлять" Command="{Binding EditAtPageCommand}" CommandParameter="Моды"/>
+                <Button Classes="tool" Command="{Binding OpenSubfolderCommand}" Padding="8" ToolTip.Tip="Открыть папку — Моды" AutomationProperties.Name="Открыть папку — Моды" Grid.Column="4" CommandParameter="mods"><ic:FluentIcon Icon="FolderOpen" IconSize="Size16" Foreground="{DynamicResource TextMain}"/></Button>
+              </Grid>
+              <Grid ColumnDefinitions="24,*,Auto,Auto,Auto" ColumnSpacing="8" Height="44">
+                <ic:FluentIcon Icon="Image" IconSize="Size20" Foreground="{DynamicResource Accent}" VerticalAlignment="Center"/>
+                <TextBlock Grid.Column="1" Text="Ресурспаки" Classes="h" VerticalAlignment="Center"/>
+                <TextBlock Grid.Column="2" Text="{Binding ResourcePacksCount}" Classes="sub" VerticalAlignment="Center"/>
+                <Button Grid.Column="3" Classes="tool" Width="104" Content="Скачать" Command="{Binding OpenCatalogResourcePacksCommand}" />
+                <Button Classes="tool" Command="{Binding OpenSubfolderCommand}" Padding="8" ToolTip.Tip="Открыть папку — Ресурспаки" AutomationProperties.Name="Открыть папку — Ресурспаки" Grid.Column="4" CommandParameter="resourcepacks"><ic:FluentIcon Icon="FolderOpen" IconSize="Size16" Foreground="{DynamicResource TextMain}"/></Button>
+              </Grid>
+              <Grid ColumnDefinitions="24,*,Auto,Auto,Auto" ColumnSpacing="8" Height="44">
+                <ic:FluentIcon Icon="Sparkle" IconSize="Size20" Foreground="{DynamicResource Accent}" VerticalAlignment="Center"/>
+                <TextBlock Grid.Column="1" Text="Шейдеры" Classes="h" VerticalAlignment="Center"/>
+                <TextBlock Grid.Column="2" Text="{Binding ShaderPacksCountText}" Classes="sub" VerticalAlignment="Center"/>
+                <Button Grid.Column="3" Classes="tool" Width="104" Content="Скачать" Command="{Binding OpenCatalogShadersCommand}" />
+                <Button Classes="tool" Command="{Binding OpenSubfolderCommand}" Padding="8" ToolTip.Tip="Открыть папку — Шейдеры" AutomationProperties.Name="Открыть папку — Шейдеры" Grid.Column="4" CommandParameter="shaderpacks"><ic:FluentIcon Icon="FolderOpen" IconSize="Size16" Foreground="{DynamicResource TextMain}"/></Button>
+              </Grid>
+              <Grid ColumnDefinitions="24,*,Auto,Auto,Auto" ColumnSpacing="8" Height="44">
+                <ic:FluentIcon Icon="Globe" IconSize="Size20" Foreground="{DynamicResource Accent}" VerticalAlignment="Center"/>
+                <TextBlock Grid.Column="1" Text="Миры" Classes="h" VerticalAlignment="Center"/>
+                <TextBlock Grid.Column="2" Text="{Binding SavesCount}" Classes="sub" VerticalAlignment="Center"/>
+                <Button Grid.Column="3" Classes="tool" Width="104" Content="Управлять" Command="{Binding EditAtPageCommand}" CommandParameter="Миры"/>
+                <Button Classes="tool" Command="{Binding OpenSubfolderCommand}" Padding="8" ToolTip.Tip="Открыть папку — Миры" AutomationProperties.Name="Открыть папку — Миры" Grid.Column="4" CommandParameter="saves"><ic:FluentIcon Icon="FolderOpen" IconSize="Size16" Foreground="{DynamicResource TextMain}"/></Button>
+              </Grid>
+              <Grid ColumnDefinitions="24,*,Auto,Auto,Auto" ColumnSpacing="8" Height="44">
+                <ic:FluentIcon Icon="Image" IconSize="Size20" Foreground="{DynamicResource Accent}" VerticalAlignment="Center"/>
+                <TextBlock Grid.Column="1" Text="Скриншоты" Classes="h" VerticalAlignment="Center"/>
+                <TextBlock Grid.Column="2" Text="{Binding ScreenshotsCountText}" Classes="sub" VerticalAlignment="Center"/>
+                <Button Grid.Column="3" Classes="tool" Width="104" Content="Открыть" Command="{Binding OpenSubfolderCommand}" CommandParameter="screenshots"/>
+                <Border Grid.Column="4" Width="34"/>
+              </Grid>
+              </StackPanel>
+            </Border>
+          </StackPanel>
+          <TextBlock Text="Новости SDVG" Classes="h2"/>
+          <StackPanel Spacing="4">
+            <TextBlock Text="Меню внутри Minecraft" Classes="h"/>
+            <TextBlock Text="В сборке Fabric нажмите Right Shift во время игры. Для выхода нажмите Esc." Classes="sub" TextWrapping="Wrap"/>
+            <TextBlock Margin="0,8,0,0" Text="Поиск по нескольким словам" Classes="h"/>
+            <TextBlock Text="Введите Fabric 1.21, чтобы найти сборки по загрузчику и версии одновременно." Classes="sub" TextWrapping="Wrap"/>
+            <TextBlock Text="Язык для каждой сборки" Classes="h" Margin="0,8,0,0"/>
+            <TextBlock Text="Откройте настройки сборки и выберите язык Minecraft в разделе «Основное»." Classes="sub" TextWrapping="Wrap"/>
+          </StackPanel>
+          <Grid ColumnDefinitions="*,Auto" ColumnSpacing="8">
+            <TextBlock Classes="sub" Text="{Binding TipText}" TextWrapping="Wrap"/>
+            <Button Grid.Column="1" Classes="tool" Command="{Binding NextTipCommand}" Content="Другой совет"/>
+          </Grid>
+        </StackPanel>
+      </ScrollViewer>
+      <Border Grid.Row="1" BorderBrush="{DynamicResource BorderSoft}" BorderThickness="0,1,0,0" Padding="0,12,0,0" Margin="0,12,0,0">
+        <Grid ColumnDefinitions="*,Auto,Auto,Auto" ColumnSpacing="8">
+          <StackPanel VerticalAlignment="Center" Spacing="4">
+            <TextBlock Text="{Binding Status}" ToolTip.Tip="{Binding Status}" Classes="sub" IsVisible="{Binding !HasError}" TextTrimming="CharacterEllipsis"/>
+            <TextBlock Text="{Binding Status}" ToolTip.Tip="{Binding Status}" Classes="error" IsVisible="{Binding HasError}" TextWrapping="Wrap" MaxLines="3" TextTrimming="CharacterEllipsis"/>
+            <ProgressBar Maximum="{Binding ProgressMax}" Value="{Binding ProgressValue}" IsVisible="{Binding IsBusy}"/>
+          </StackPanel>
+          <TextBlock Grid.Column="1" Text="{Binding ProgressText}" Classes="sub" VerticalAlignment="Center"/>
+          <Button Grid.Column="2" Classes="danger" Command="{Binding CancelOperationCommand}" IsVisible="{Binding IsBusy}" Content="Отмена"/>
+          <StackPanel Grid.Column="3" Orientation="Horizontal" Spacing="4">
+            <Button Classes="tool" Command="{Binding OpenBackupsCommand}" Padding="8" ToolTip.Tip="Резервные копии" AutomationProperties.Name="Резервные копии" ><ic:FluentIcon Icon="History" IconSize="Size16" Foreground="{DynamicResource TextMain}"/></Button>
+            <Button Classes="tool" Content="Логи" Command="{Binding OpenLogsCommand}"/>
+            <Button Classes="danger" Command="{Binding StopGameCommand}" IsVisible="{Binding IsRunning}" Content="Стоп"/>
+          </StackPanel>
+        </Grid>
+      </Border>
+    </Grid>
+  </Grid>
+</Window>

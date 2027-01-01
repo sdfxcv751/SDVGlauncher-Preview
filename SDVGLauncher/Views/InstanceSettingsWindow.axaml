@@ -1,0 +1,178 @@
+<Window xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:vm="using:SDVGLauncher.ViewModels"
+        x:Class="SDVGLauncher.Views.InstanceSettingsWindow"
+        x:DataType="vm:InstanceSettingsViewModel"
+        Title="Настройки экземпляра"
+        Width="940" Height="640"
+        MinWidth="620" MinHeight="380"
+        Background="{DynamicResource BgDeep}"
+        WindowStartupLocation="CenterOwner">
+
+  <Grid RowDefinitions="Auto,*,Auto" Margin="22,20,22,18">
+
+    <StackPanel Grid.Row="0" Spacing="4" Margin="0,0,0,14">
+      <TextBlock Text="Настройки экземпляра" Classes="h1"/>
+      <TextBlock Text="Изменения применяются к выбранному экземпляру после нажатия «Сохранить»" Classes="sub"/>
+    </StackPanel>
+
+    <Grid Grid.Row="1" ColumnDefinitions="184,*" ColumnSpacing="16">
+
+      <!-- Разделы -->
+      <Border Classes="card" Padding="10">
+        <ListBox ItemsSource="{Binding Pages}" SelectedItem="{Binding SelectedPage, Mode=TwoWay}"/>
+      </Border>
+
+      <!-- Страница -->
+      <Border Grid.Column="1" Classes="card">
+        <ScrollViewer>
+          <Grid Margin="4">
+
+            <!-- Основное -->
+            <StackPanel Spacing="14" IsVisible="{Binding IsGeneralPage}">
+              <TextBlock Text="Основное" Classes="h2"/>
+              <StackPanel>
+                <TextBlock Text="Название экземпляра" Classes="label"/>
+                <TextBox Text="{Binding Name, Mode=TwoWay}"/>
+              </StackPanel>
+              <StackPanel>
+                <TextBlock Text="Ник игрока" Classes="label"/>
+                <TextBox Text="{Binding Nick, Mode=TwoWay}"/>
+              </StackPanel>
+              <StackPanel>
+                <TextBlock Text="Язык Minecraft" Classes="label"/>
+                <ComboBox ItemsSource="{Binding LanguageNames}" SelectedIndex="{Binding LanguageIndex, Mode=TwoWay}" HorizontalAlignment="Stretch"/>
+                <TextBlock Text="Применяется при запуске. «Как в игре» оставляет текущий язык без изменений." Classes="sub" TextWrapping="Wrap" Margin="0,8,0,0"/>
+              </StackPanel>
+              <TextBlock Text="Название показывается в списке слева. При переименовании стандартная папка экземпляра тоже будет переименована." Classes="faint" TextWrapping="Wrap"/>
+            </StackPanel>
+
+            <!-- Версия и загрузчик -->
+            <StackPanel Spacing="14" IsVisible="{Binding IsVersionPage}">
+              <TextBlock Text="Версия и загрузчик" Classes="h2"/>
+              <StackPanel>
+                <TextBlock Text="Версия Minecraft" Classes="label"/>
+                <TextBox Text="{Binding Version, Mode=TwoWay}" PlaceholderText="Например, 1.21.1"/>
+                <TextBlock Text="Можно ввести любую версию, которая есть в списке версий лаунчера." Classes="faint" Margin="2,6,0,0" TextWrapping="Wrap"/>
+              </StackPanel>
+              <StackPanel>
+                <TextBlock Text="Загрузчик модов" Classes="label"/>
+                <ComboBox ItemsSource="{Binding LoaderOptions}" SelectedItem="{Binding Loader, Mode=TwoWay}" HorizontalAlignment="Stretch"/>
+                <TextBlock Text="{Binding LoaderHint}" Classes="faint" Margin="2,6,0,0"/>
+              </StackPanel>
+            </StackPanel>
+
+            <!-- Java -->
+            <StackPanel Spacing="14" IsVisible="{Binding IsJavaPage}">
+              <TextBlock Text="Java" Classes="h2"/>
+              <StackPanel>
+                <TextBlock Text="Путь к Java (пусто = автоматически)" Classes="label"/>
+                <TextBox Text="{Binding JavaPath, Mode=TwoWay}" PlaceholderText="Например, C:\Program Files\Java\jdk-21\bin\javaw.exe"/>
+              </StackPanel>
+              <StackPanel>
+                <TextBlock Text="Дополнительные JVM-аргументы" Classes="label"/>
+                <TextBox Text="{Binding JvmArgs, Mode=TwoWay}" AcceptsReturn="True" TextWrapping="Wrap" Height="110" PlaceholderText="-XX:+UseG1GC ..."/>
+              </StackPanel>
+              <TextBlock Text="Аргументы указываются через пробел. Путь к Java можно оставить пустым — лаунчер подберёт подходящую Java сам." Classes="faint" TextWrapping="Wrap"/>
+            </StackPanel>
+
+            <!-- Память -->
+            <StackPanel Spacing="14" IsVisible="{Binding IsMemoryPage}">
+              <TextBlock Text="Память" Classes="h2"/>
+              <Border Background="{DynamicResource BgInput}" CornerRadius="10" Padding="14">
+                <StackPanel Spacing="4">
+                  <TextBlock Text="Выделено памяти для игры" Classes="faint"/>
+                  <TextBlock Text="{Binding RamText}" FontSize="24" FontWeight="Bold" Foreground="{DynamicResource TextMain}"/>
+                </StackPanel>
+              </Border>
+              <StackPanel>
+                <TextBlock Text="Максимальный объём ОЗУ, МБ" Classes="label"/>
+                <NumericUpDown Value="{Binding RamMb, Mode=TwoWay}" Minimum="512" Maximum="16384" Increment="512" FormatString="0"/>
+              </StackPanel>
+              <StackPanel Orientation="Horizontal" Spacing="8">
+                <Button Classes="tool" Command="{Binding SetRamCommand}" CommandParameter="2048" Content="2048 МБ"/>
+                <Button Classes="tool" Command="{Binding SetRamCommand}" CommandParameter="4096" Content="4096 МБ"/>
+                <Button Classes="tool" Command="{Binding SetRamCommand}" CommandParameter="6144" Content="6144 МБ"/>
+                <Button Classes="tool" Command="{Binding SetRamCommand}" CommandParameter="8192" Content="8192 МБ"/>
+              </StackPanel>
+              <TextBlock Text="Для сборок с большим количеством модов рекомендуется 6–8 ГБ." Classes="faint" TextWrapping="Wrap"/>
+            </StackPanel>
+
+            <!-- Папка игры -->
+            <StackPanel Spacing="14" IsVisible="{Binding IsGameDirPage}">
+              <TextBlock Text="Папка игры" Classes="h2"/>
+              <StackPanel>
+                <TextBlock Text="Путь к папке экземпляра (пусто = стандартная)" Classes="label"/>
+                <TextBox Text="{Binding GameDir, Mode=TwoWay}" PlaceholderText="%APPDATA%\SDVGLauncher\shared\instances\..."/>
+              </StackPanel>
+              <StackPanel Orientation="Horizontal" Spacing="8">
+                <Button Classes="tool" Command="{Binding OpenInstanceFolderCommand}" Content="Открыть папку"/>
+                <Button Classes="tool" Command="{Binding ClearGameDirCommand}" Content="Сбросить на стандартную"/>
+              </StackPanel>
+              <TextBlock Text="Сюда скачиваются версии, моды, миры и ресурспаки этого экземпляра." Classes="faint" TextWrapping="Wrap"/>
+            </StackPanel>
+
+            <!-- Моды -->
+            <StackPanel Spacing="12" IsVisible="{Binding IsModsPage}">
+              <Grid ColumnDefinitions="*,Auto">
+                <TextBlock Text="Моды" Classes="h2"/>
+                <TextBlock Grid.Column="1" Text="{Binding ModsCountText}" Classes="faint" VerticalAlignment="Center"/>
+              </Grid>
+              <WrapPanel>
+                <Button Classes="tool" Command="{Binding RefreshModsCommand}" Content="Обновить" Margin="0,0,8,6"/>
+                <Button Classes="tool" Command="{Binding ToggleModCommand}" Content="Включить / выключить" Margin="0,0,8,6"/>
+                <Button Classes="tool" Command="{Binding EnableAllModsCommand}" Content="Включить все" Margin="0,0,8,6"/>
+                <Button Classes="tool" Command="{Binding DisableAllModsCommand}" Content="Выключить все" Margin="0,0,8,6"/>
+                <Button Classes="tool" Command="{Binding OpenModsFolderCommand}" Content="Открыть папку mods" Margin="0,0,8,6"/>
+              </WrapPanel>
+              <Border Background="{DynamicResource BgInput}" CornerRadius="10" Padding="6" Height="300">
+                <ListBox ItemsSource="{Binding Mods}" SelectedItem="{Binding SelectedMod, Mode=TwoWay}"/>
+              </Border>
+              <TextBlock Text="Выключенный мод получает расширение .disabled и не загружается игрой. Нажмите «Включить / выключить» для выбранного мода." Classes="faint" TextWrapping="Wrap"/>
+            </StackPanel>
+
+            <!-- Миры -->
+            <StackPanel Spacing="12" IsVisible="{Binding IsWorldsPage}">
+              <Grid ColumnDefinitions="*,Auto">
+                <TextBlock Text="Миры" Classes="h2"/>
+                <TextBlock Grid.Column="1" Text="{Binding WorldsCountText}" Classes="faint" VerticalAlignment="Center"/>
+              </Grid>
+              <WrapPanel>
+                <Button Classes="tool" Command="{Binding RefreshWorldsCommand}" Content="Обновить список" Margin="0,0,8,6"/>
+                <Button Classes="tool" Command="{Binding OpenSelectedWorldFolderCommand}" Content="Открыть папку мира" Margin="0,0,8,6"/>
+                <Button Classes="tool" Command="{Binding OpenWorldsFolderCommand}" Content="Открыть папку saves" Margin="0,0,8,6"/>
+              </WrapPanel>
+              <Border Background="{DynamicResource BgInput}" CornerRadius="10" Padding="6" Height="280">
+                <ListBox ItemsSource="{Binding Worlds}" SelectedItem="{Binding SelectedWorld, Mode=TwoWay}"/>
+              </Border>
+              <TextBlock Text="Здесь показаны папки сохранений вашего экземпляра." Classes="faint" TextWrapping="Wrap"/>
+            </StackPanel>
+
+            <StackPanel Spacing="12" IsVisible="{Binding IsCosmeticsPage}">
+              <TextBlock Text="Локальная косметика" Classes="h2"/>
+              <TextBlock Text="Настройки сохраняются в cosmetics.json внутри папки экземпляра. Они не загружают и не изменяют скины Minecraft." Classes="faint" TextWrapping="Wrap"/>
+              <CheckBox Content="Включить плащ" IsChecked="{Binding CloakEnabled}"/>
+              <CheckBox Content="Включить крылья" IsChecked="{Binding WingsEnabled}"/>
+              <ComboBox SelectedItem="{Binding WingsVariant}" Width="220" HorizontalAlignment="Left">
+                <ComboBoxItem Content="Feather"/><ComboBoxItem Content="Elytra"/><ComboBoxItem Content="Arc"/>
+              </ComboBox>
+              <CheckBox Content="Включить шляпу" IsChecked="{Binding HatEnabled}"/>
+              <ComboBox SelectedItem="{Binding HatVariant}" Width="220" HorizontalAlignment="Left">
+                <ComboBoxItem Content="Cap"/><ComboBoxItem Content="Crown"/><ComboBoxItem Content="Hood"/>
+              </ComboBox>
+              <TextBox PlaceholderText="Цвет, например #7FD68F" Text="{Binding CosmeticColor}" Width="260" HorizontalAlignment="Left"/>
+              <Button Classes="primary" Command="{Binding SaveCosmeticsCommand}" Content="Сохранить косметику" HorizontalAlignment="Left"/>
+            </StackPanel>
+
+          </Grid>
+        </ScrollViewer>
+      </Border>
+    </Grid>
+
+    <Grid Grid.Row="2" ColumnDefinitions="*,Auto,Auto" ColumnSpacing="8" Margin="0,14,0,0">
+      <TextBlock Text="{Binding Status}" Classes="faint" VerticalAlignment="Center" TextTrimming="CharacterEllipsis"/>
+      <Button Grid.Column="1" Classes="tool" Click="Cancel_Click" Content="Отмена"/>
+      <Button Grid.Column="2" Classes="primary" Click="Save_Click" Content="Сохранить"/>
+    </Grid>
+  </Grid>
+</Window>

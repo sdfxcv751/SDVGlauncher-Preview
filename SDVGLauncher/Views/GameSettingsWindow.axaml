@@ -1,0 +1,171 @@
+<Window xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:vm="using:SDVGLauncher.ViewModels"
+        xmlns:ic="using:FluentIcons.Avalonia"
+        x:Class="SDVGLauncher.Views.GameSettingsWindow"
+        x:DataType="vm:GameSettingsViewModel"
+        Title="Настройки игры"
+        Width="900" Height="700"
+        MinWidth="600" MinHeight="380"
+        Background="{DynamicResource BgDeep}"
+        WindowStartupLocation="CenterOwner">
+
+  <Grid Classes="reveal" RowDefinitions="Auto,*,Auto" Margin="24,20,24,18">
+
+    <StackPanel Grid.Row="0" Spacing="4" Margin="0,0,0,14">
+      <TextBlock Text="Настройки игры" Classes="h1"/>
+      <TextBlock Text="Общие параметры запуска. Память и Java можно переопределить в настройках конкретного экземпляра." Classes="sub" TextWrapping="Wrap"/>
+    </StackPanel>
+
+    <ScrollViewer Grid.Row="1">
+      <StackPanel Spacing="14" Margin="0,0,8,0">
+
+        <!-- Память -->
+        <Border Classes="card">
+          <StackPanel Spacing="12">
+            <Grid ColumnDefinitions="Auto,*" ColumnSpacing="12">
+              <Border Width="38" Height="38" CornerRadius="10" Background="{DynamicResource AccentSoft}">
+                <ic:FluentIcon Icon="Cube" IconSize="Size20" Foreground="{DynamicResource AccentHover}" HorizontalAlignment="Center" VerticalAlignment="Center"/>
+              </Border>
+              <StackPanel Grid.Column="1" VerticalAlignment="Center">
+                <TextBlock Text="Оперативная память" Classes="h2"/>
+                <TextBlock Text="Память по умолчанию для новых экземпляров" Classes="faint"/>
+              </StackPanel>
+            </Grid>
+            <Grid ColumnDefinitions="*,Auto" ColumnSpacing="14">
+              <Slider Grid.Column="0" Minimum="512" Maximum="16384" TickFrequency="512" IsSnapToTickEnabled="True"
+                      Value="{Binding RamMb, Mode=TwoWay}" VerticalAlignment="Center"/>
+              <Border Grid.Column="1" Background="{DynamicResource BgInput}" CornerRadius="8" Padding="12,6" MinWidth="104">
+                <TextBlock Text="{Binding RamText}" FontWeight="SemiBold" HorizontalAlignment="Center" Foreground="{DynamicResource TextMain}"/>
+              </Border>
+            </Grid>
+            <Grid ColumnDefinitions="Auto,*,Auto">
+              <TextBlock Text="512 МБ" Classes="faint"/>
+              <TextBlock Grid.Column="1" Text="{Binding MemoryInfo}" Classes="faint" HorizontalAlignment="Center"/>
+              <TextBlock Grid.Column="2" Text="16 ГБ" Classes="faint"/>
+            </Grid>
+            <Button Classes="tool" HorizontalAlignment="Left" Command="{Binding ApplyRamToAllCommand}" Content="Применить эту память ко всем экземплярам"/>
+            <CheckBox Content="Автоматически создавать резервную копию экземпляра перед запуском" IsChecked="{Binding AutoBackupBeforeLaunch, Mode=TwoWay}"/>
+            <TextBlock Text="{Binding SystemInfo}" Classes="faint" TextWrapping="Wrap"/>
+          </StackPanel>
+        </Border>
+
+        <!-- Окно -->
+        <Border Classes="card">
+          <StackPanel Spacing="12">
+            <Grid ColumnDefinitions="Auto,*" ColumnSpacing="12">
+              <Border Width="38" Height="38" CornerRadius="10" Background="{DynamicResource AccentSoft}">
+                <ic:FluentIcon Icon="Window" IconSize="Size20" Foreground="{DynamicResource AccentHover}" HorizontalAlignment="Center" VerticalAlignment="Center"/>
+              </Border>
+              <StackPanel Grid.Column="1" VerticalAlignment="Center">
+                <TextBlock Text="Окно игры" Classes="h2"/>
+                <TextBlock Text="Разрешение окна Minecraft и полноэкранный режим" Classes="faint"/>
+              </StackPanel>
+            </Grid>
+            <StackPanel Orientation="Horizontal" Spacing="12">
+              <StackPanel>
+                <TextBlock Text="Ширина" Classes="label"/>
+                <NumericUpDown Value="{Binding ScreenWidth, Mode=TwoWay}" Minimum="320" Maximum="7680" Increment="10" Width="140" FormatString="0"/>
+              </StackPanel>
+              <StackPanel>
+                <TextBlock Text="Высота" Classes="label"/>
+                <NumericUpDown Value="{Binding ScreenHeight, Mode=TwoWay}" Minimum="240" Maximum="4320" Increment="10" Width="140" FormatString="0"/>
+              </StackPanel>
+              <CheckBox Content="Полноэкранный режим" IsChecked="{Binding FullScreen, Mode=TwoWay}" VerticalAlignment="Bottom" Margin="4,0,0,6"/>
+            </StackPanel>
+            <StackPanel Orientation="Horizontal" Spacing="8">
+              <Button Classes="tool" Command="{Binding SetPresetCommand}" CommandParameter="1280x720" Content="1280 × 720"/>
+              <Button Classes="tool" Command="{Binding SetPresetCommand}" CommandParameter="1600x900" Content="1600 × 900"/>
+              <Button Classes="tool" Command="{Binding SetPresetCommand}" CommandParameter="1920x1080" Content="1920 × 1080"/>
+              <Button Classes="tool" Command="{Binding SetPresetCommand}" CommandParameter="2560x1440" Content="2560 × 1440"/>
+            </StackPanel>
+          </StackPanel>
+        </Border>
+
+        <!-- Java -->
+        <Border Classes="card">
+          <StackPanel Spacing="12">
+            <Grid ColumnDefinitions="Auto,*" ColumnSpacing="12">
+              <Border Width="38" Height="38" CornerRadius="10" Background="{DynamicResource AccentSoft}">
+                <ic:FluentIcon Icon="Document" IconSize="Size20" Foreground="{DynamicResource AccentHover}" HorizontalAlignment="Center" VerticalAlignment="Center"/>
+              </Border>
+              <StackPanel Grid.Column="1" VerticalAlignment="Center">
+                <TextBlock Text="Java" Classes="h2"/>
+                <TextBlock Text="Путь к javaw.exe (пусто = выбрать автоматически)" Classes="faint"/>
+              </StackPanel>
+            </Grid>
+            <Grid ColumnDefinitions="*,Auto" ColumnSpacing="8">
+              <TextBox Text="{Binding JavaPath, Mode=TwoWay}" PlaceholderText="Например, C:\Program Files\Java\jdk-21\bin\javaw.exe"/>
+              <Button Grid.Column="1" Classes="tool" Command="{Binding DetectJavaCommand}" Content="Найти автоматически"/>
+            </Grid>
+          </StackPanel>
+        </Border>
+
+        <!-- JVM-аргументы -->
+        <Border Classes="card">
+          <StackPanel Spacing="12">
+            <Grid ColumnDefinitions="Auto,*" ColumnSpacing="12">
+              <Border Width="38" Height="38" CornerRadius="10" Background="{DynamicResource AccentSoft}">
+                <ic:FluentIcon Icon="Wrench" IconSize="Size20" Foreground="{DynamicResource AccentHover}" HorizontalAlignment="Center" VerticalAlignment="Center"/>
+              </Border>
+              <StackPanel Grid.Column="1" VerticalAlignment="Center">
+                <TextBlock Text="JVM-аргументы" Classes="h2"/>
+                <TextBlock Text="Дополнительные параметры запуска Java для всех экземпляров" Classes="faint"/>
+              </StackPanel>
+            </Grid>
+            <TextBox Text="{Binding JvmArgs, Mode=TwoWay}" AcceptsReturn="True" TextWrapping="Wrap" Height="86" PlaceholderText="-XX:+UseG1GC ..."/>
+            <StackPanel Orientation="Horizontal" Spacing="8">
+              <Button Classes="tool" Command="{Binding ResetJvmArgsCommand}" Content="Подставить рекомендуемые"/>
+            </StackPanel>
+          </StackPanel>
+        </Border>
+
+        <!-- Меню внутри игры -->
+        <Border Classes="card">
+          <StackPanel Spacing="12">
+            <Grid ColumnDefinitions="Auto,*" ColumnSpacing="12">
+              <Border Width="38" Height="38" CornerRadius="10" Background="{DynamicResource AccentSoft}">
+                <ic:FluentIcon Icon="PuzzlePiece" IconSize="Size20" Foreground="{DynamicResource AccentHover}" HorizontalAlignment="Center" VerticalAlignment="Center"/>
+              </Border>
+              <StackPanel Grid.Column="1" VerticalAlignment="Center">
+                <TextBlock Text="Внутриигровое меню SDVG" Classes="h2"/>
+                <TextBlock Text="Прицел, нажатия клавиш и счётчик кликов" Classes="faint"/>
+              </StackPanel>
+            </Grid>
+            <CheckBox Content="Устанавливать мод при запуске Fabric" IsChecked="{Binding NativeGameHudEnabled, Mode=TwoWay}"/>
+            <TextBlock Text="Right Shift открывает меню в игре, Esc закрывает его. Полный набор модулей доступен в 1.21.1, 1.21.4 и 1.21.11. В других поддерживаемых версиях — базовый HUD. Отключение автоустановки оставляет мод в папке mods." Classes="sub" TextWrapping="Wrap"/>
+          </StackPanel>
+        </Border>
+
+        <!-- Папки -->
+        <Border Classes="card">
+          <StackPanel Spacing="12">
+            <Grid ColumnDefinitions="Auto,*" ColumnSpacing="12">
+              <Border Width="38" Height="38" CornerRadius="10" Background="{DynamicResource AccentSoft}">
+                <ic:FluentIcon Icon="Folder" IconSize="Size20" Foreground="{DynamicResource AccentHover}" HorizontalAlignment="Center" VerticalAlignment="Center"/>
+              </Border>
+              <StackPanel Grid.Column="1" VerticalAlignment="Center">
+                <TextBlock Text="Папки лаунчера" Classes="h2"/>
+                <TextBlock Text="{Binding RootPath}" Classes="faint" TextTrimming="CharacterEllipsis"/>
+              </StackPanel>
+            </Grid>
+            <WrapPanel><Button Classes="tool" Command="{Binding OpenInstancesCommand}" Content="Открыть папку экземпляров"/>
+              <Button Classes="tool" Command="{Binding OpenRootCommand}" Content="Открыть общую папку игры"/>
+              <Button Classes="tool" Command="{Binding OpenBackupsCommand}" Content="Резервные копии"/>
+              <Button Classes="tool" Command="{Binding OpenLogsCommand}" Content="Логи запусков"/>
+            </WrapPanel>
+            <TextBlock Text="Фон главного окна: скриншот Minecraft (Taiga), Wikimedia Commons, CC BY 3.0" Classes="faint" TextWrapping="Wrap"/>
+          </StackPanel>
+        </Border>
+
+      </StackPanel>
+    </ScrollViewer>
+
+    <Grid Grid.Row="2" ColumnDefinitions="*,Auto,Auto,Auto" ColumnSpacing="8" Margin="0,14,0,0">
+      <TextBlock Text="{Binding Status}" Classes="sub" VerticalAlignment="Center" TextTrimming="CharacterEllipsis"/>
+      <Button Grid.Column="1" Classes="tool" Command="{Binding ResetAllCommand}" Content="Сбросить всё"/>
+      <Button Grid.Column="2" Classes="tool" Command="{Binding SaveCommand}" Content="Сохранить"/>
+      <Button Grid.Column="3" Classes="primary" Click="Close_Click" Content="Готово"/>
+    </Grid>
+  </Grid>
+</Window>

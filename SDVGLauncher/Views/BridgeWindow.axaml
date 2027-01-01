@@ -1,0 +1,3 @@
+<Window xmlns="https://github.com/avaloniaui" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+ x:Class="SDVGLauncher.Views.BridgeWindow" Width="1" Height="1" ShowInTaskbar="False" ShowActivated="False"
+ Opacity="0" WindowStartupLocation="CenterScreen" Title="SDVG" />

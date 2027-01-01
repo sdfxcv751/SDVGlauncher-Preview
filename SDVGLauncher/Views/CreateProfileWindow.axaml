@@ -1,0 +1,85 @@
+<Window xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:vm="using:SDVGLauncher.ViewModels"
+        xmlns:ic="using:FluentIcons.Avalonia"
+        x:Class="SDVGLauncher.Views.CreateProfileWindow"
+        x:DataType="vm:MainViewModel"
+        Title="Новый профиль"
+        Width="840" Height="640"
+        MinWidth="720" MinHeight="560"
+        Background="{DynamicResource BgDeep}"
+        WindowStartupLocation="CenterOwner">
+
+  <Grid RowDefinitions="Auto,Auto,*,Auto" Margin="28,24,28,20">
+
+    <Grid Grid.Row="0" ColumnDefinitions="*,Auto">
+      <StackPanel Spacing="4">
+        <TextBlock Text="Создать новый профиль" Classes="h1"/>
+        <TextBlock Text="Выберите способ создания профиля." Classes="sub" TextWrapping="Wrap"/>
+      </StackPanel>
+      <Button Grid.Column="1" Classes="tool" Click="Close_Click" Padding="9,7" VerticalAlignment="Top" ToolTip.Tip="Закрыть">
+        <ic:FluentIcon Icon="Dismiss" IconSize="Size16" Foreground="{DynamicResource TextDim}"/>
+      </Button>
+    </Grid>
+
+    <StackPanel Grid.Row="1" Margin="0,20,0,0" Spacing="6">
+      <TextBlock Text="Уже знаете, что хотите найти?" Classes="label"/>
+      <Grid ColumnDefinitions="*,Auto" ColumnSpacing="8">
+        <TextBox PlaceholderText="Поиск модов, модпаков, ресурспаков и шейдеров в каталоге Modrinth..."
+                 Text="{Binding CatalogQuery, Mode=TwoWay}"/>
+        <Button Grid.Column="1" Classes="primary" Click="Search_Click">
+          <StackPanel Orientation="Horizontal" Spacing="8">
+            <ic:FluentIcon Icon="Search" IconSize="Size16" Foreground="#FFFFFF"/>
+            <TextBlock Text="Найти" Foreground="#FFFFFF" FontWeight="SemiBold"/>
+          </StackPanel>
+        </Button>
+      </Grid>
+    </StackPanel>
+
+    <Grid Grid.Row="2" ColumnDefinitions="*,*" RowDefinitions="*,*" ColumnSpacing="14" RowSpacing="14" Margin="0,18,0,0">
+
+      <Button Classes="tile" Click="CreateInstance_Click">
+        <StackPanel Spacing="8" HorizontalAlignment="Center" VerticalAlignment="Center">
+          <Border Width="52" Height="52" CornerRadius="14" Background="{DynamicResource AccentSoft}" HorizontalAlignment="Center">
+            <ic:FluentIcon Icon="Add" IconSize="Size24" Foreground="{DynamicResource AccentHover}" HorizontalAlignment="Center" VerticalAlignment="Center"/>
+          </Border>
+          <TextBlock Text="Пустой профиль" Classes="h2" HorizontalAlignment="Center"/>
+          <TextBlock Text="Создать чистый профиль с выбранной версией и загрузчиком." Classes="sub" TextWrapping="Wrap" TextAlignment="Center"/>
+        </StackPanel>
+      </Button>
+
+      <Button Grid.Column="1" Classes="tile" Click="Modpack_Click">
+        <StackPanel Spacing="8" HorizontalAlignment="Center" VerticalAlignment="Center">
+          <Border Width="52" Height="52" CornerRadius="14" Background="{DynamicResource AccentSoft}" HorizontalAlignment="Center">
+            <ic:FluentIcon Icon="ArrowDownload" IconSize="Size24" Foreground="{DynamicResource AccentHover}" HorizontalAlignment="Center" VerticalAlignment="Center"/>
+          </Border>
+          <TextBlock Text="Установить модпак" Classes="h2" HorizontalAlignment="Center"/>
+          <TextBlock Text="Импортировать файл модпака с компьютера." Classes="sub" TextWrapping="Wrap" TextAlignment="Center"/>
+        </StackPanel>
+      </Button>
+
+      <Button Grid.Row="1" Classes="tile" Click="Import_Click">
+        <StackPanel Spacing="8" HorizontalAlignment="Center" VerticalAlignment="Center">
+          <Border Width="52" Height="52" CornerRadius="14" Background="{DynamicResource AccentSoft}" HorizontalAlignment="Center">
+            <ic:FluentIcon Icon="FolderOpen" IconSize="Size24" Foreground="{DynamicResource AccentHover}" HorizontalAlignment="Center" VerticalAlignment="Center"/>
+          </Border>
+          <TextBlock Text="Импортировать из файла" Classes="h2" HorizontalAlignment="Center"/>
+          <TextBlock Text="Выберите файл модпака на компьютере." Classes="sub" TextWrapping="Wrap" TextAlignment="Center"/>
+        </StackPanel>
+      </Button>
+
+      <Button Grid.Row="1" Grid.Column="1" Classes="tile" Click="OpenFolder_Click">
+        <StackPanel Spacing="8" HorizontalAlignment="Center" VerticalAlignment="Center">
+          <Border Width="52" Height="52" CornerRadius="14" Background="{DynamicResource AccentSoft}" HorizontalAlignment="Center">
+            <ic:FluentIcon Icon="Folder" IconSize="Size24" Foreground="{DynamicResource AccentHover}" HorizontalAlignment="Center" VerticalAlignment="Center"/>
+          </Border>
+          <TextBlock Text="Пустой профиль" Classes="h2" HorizontalAlignment="Center"/>
+          <TextBlock Text="Создать чистый профиль без модпака." Classes="sub" TextWrapping="Wrap" TextAlignment="Center"/>
+        </StackPanel>
+      </Button>
+    </Grid>
+
+    <TextBlock Grid.Row="3" Text="Все файлы хранятся локально на вашем компьютере" Classes="faint" HorizontalAlignment="Center" Margin="0,14,0,0"/>
+  </Grid>
+</Window>
+

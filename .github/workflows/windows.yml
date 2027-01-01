@@ -1,0 +1,73 @@
+name: Windows preview
+on:
+  push:
+    paths-ignore:
+      - 'release/**'
+      - '.github/workflows/release-windows.yml'
+  pull_request:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  build:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '10.0.x'
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - name: Test theme
+        shell: pwsh
+        run: node tests/theme.click.fixture.cjs desktop/theme.js
+      - name: Test interface zoom
+        shell: pwsh
+        run: node tests/zoom.fixture.cjs
+      - name: Build Windows app
+        id: package
+        shell: pwsh
+        run: ./scripts/build.ps1 -ArtifactDirectory
+      - name: Test packaged EXE
+        shell: pwsh
+        env:
+          ARTIFACT_ROOT: ${{ steps.package.outputs.artifact_root }}
+        run: ./scripts/smoke-packaged.ps1 -LauncherDirectory (Join-Path $env:ARTIFACT_ROOT 'SDVGlauncher')
+      - uses: actions/upload-artifact@v4
+        with:
+          name: SDVGlauncher-win-x64
+          path: ${{ steps.package.outputs.artifact_root }}
+          if-no-files-found: error
+
+  publish:
+    needs: build
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main' && github.repository_id == '1520622850'
+    runs-on: windows-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@v4
+        with:
+          name: SDVGlauncher-win-x64
+          path: release-input
+      - name: Publish preview ZIP and checksum
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $tag = 'v0.1.0-preview'
+          $app = 'release-input/SDVGlauncher'
+          if (!(Test-Path "$app/SDVG.exe" -PathType Leaf)) { throw 'Packaged EXE is missing.' }
+          $zip = 'SDVGlauncher-win-x64.zip'
+          Compress-Archive -LiteralPath $app -DestinationPath $zip
+          $digest = (Get-FileHash -LiteralPath $zip -Algorithm SHA256).Hash.ToLowerInvariant()
+          [IO.File]::WriteAllText((Join-Path $PWD 'SHA256SUMS.txt'), "$digest  $zip" + [Environment]::NewLine)
+          gh release create $tag $zip SHA256SUMS.txt --repo $env:GITHUB_REPOSITORY --target $env:GITHUB_SHA --prerelease --title 'SDVGlauncher 0.1.0 Preview' --notes-file PREVIEW.md
+          if ($LASTEXITCODE -ne 0) { throw 'Release was not created.' }
+          gh release view $tag --repo $env:GITHUB_REPOSITORY --json url,assets,isPrerelease
+          if ($LASTEXITCODE -ne 0) { throw 'Could not verify release.' }

@@ -1,0 +1,183 @@
+<Window xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:vm="using:SDVGLauncher.ViewModels"
+        xmlns:ic="using:FluentIcons.Avalonia"
+        xmlns:controls="using:SDVGLauncher.Controls"
+        x:Class="SDVGLauncher.Views.OverlayWindow"
+        x:DataType="vm:OverlayViewModel"
+        Title="SDVG Overlay"
+        WindowDecorations="None"
+        ShowInTaskbar="False"
+        ShowActivated="False"
+        Topmost="True"
+        CanResize="False"
+        Width="1280" Height="720"
+        WindowStartupLocation="Manual"
+        Background="Transparent"
+        TransparencyLevelHint="Transparent"
+        Focusable="True" SizeChanged="Menu_SizeChanged"
+        Icon="/Assets/icon.png">
+
+  <Grid>
+
+    <!-- Прицел ровно по центру окна игры; сквозной для мыши -->
+    <controls:CrosshairControl Width="260" Height="260"
+                               HorizontalAlignment="Center" VerticalAlignment="Center"
+                               IsHitTestVisible="False"
+                               IsVisible="{Binding CrosshairVisible}"
+                               Shape="{Binding SelectedStyle}"
+                               ColorHex="{Binding CrosshairColor}"
+                               CrossSize="{Binding Size}"
+                               CrossGap="{Binding Gap}"
+                               CrossThickness="{Binding Thickness}"
+                               HasOutline="{Binding Outline}"/>
+
+    <Border HorizontalAlignment="Left" VerticalAlignment="Top" Margin="{Binding CpsHudMargin}" Padding="12,8" CornerRadius="12"
+            Background="#D9101C15" BorderBrush="{DynamicResource Accent}" BorderThickness="1"
+            IsVisible="{Binding CpsHudVisible}" IsHitTestVisible="{Binding HudEditorVisible}"
+            PointerPressed="HudItem_PointerPressed" PointerMoved="HudItem_PointerMoved" PointerReleased="HudItem_PointerReleased" Tag="CPS">
+      <StackPanel Orientation="Horizontal" Spacing="16">
+        <StackPanel><TextBlock Text="ЛКМ" Classes="faint" FontSize="10"/><TextBlock Text="{Binding LeftCps}" FontSize="20" FontWeight="Bold" Foreground="{DynamicResource AccentHover}"/></StackPanel>
+        <StackPanel><TextBlock Text="ПКМ" Classes="faint" FontSize="10"/><TextBlock Text="{Binding RightCps}" FontSize="20" FontWeight="Bold" Foreground="{DynamicResource AccentHover}"/></StackPanel>
+      </StackPanel>
+    </Border>
+
+    <StackPanel HorizontalAlignment="Right" VerticalAlignment="Bottom" Margin="{Binding KeysHudMargin}" Spacing="4"
+                IsVisible="{Binding KeysHudVisible}" IsHitTestVisible="{Binding HudEditorVisible}"
+                PointerPressed="HudItem_PointerPressed" PointerMoved="HudItem_PointerMoved" PointerReleased="HudItem_PointerReleased" Tag="Keys">
+      <Border Background="#D9101C15" BorderBrush="#35483D" BorderThickness="1" CornerRadius="7" Padding="8,4" HorizontalAlignment="Center"><TextBlock Text="{Binding WLabel}" Foreground="{DynamicResource TextMain}"/></Border>
+      <StackPanel Orientation="Horizontal" Spacing="4" HorizontalAlignment="Center">
+        <Border Background="#D9101C15" BorderBrush="#35483D" BorderThickness="1" CornerRadius="7" Padding="8,4"><TextBlock Text="{Binding ALabel}" Foreground="{DynamicResource TextMain}"/></Border>
+        <Border Background="#D9101C15" BorderBrush="#35483D" BorderThickness="1" CornerRadius="7" Padding="8,4"><TextBlock Text="{Binding SLabel}" Foreground="{DynamicResource TextMain}"/></Border>
+        <Border Background="#D9101C15" BorderBrush="#35483D" BorderThickness="1" CornerRadius="7" Padding="8,4"><TextBlock Text="{Binding DLabel}" Foreground="{DynamicResource TextMain}"/></Border>
+      </StackPanel>
+      <Border Background="#D9101C15" BorderBrush="#35483D" BorderThickness="1" CornerRadius="7" Padding="8,4" HorizontalAlignment="Center"><TextBlock Text="{Binding SpaceLabel}" FontSize="10" Foreground="{DynamicResource TextMain}"/></Border>
+    </StackPanel>
+
+    <Border HorizontalAlignment="Left" VerticalAlignment="Top" Margin="16" Padding="8" CornerRadius="6"
+            Background="#B3101C15" BorderBrush="{DynamicResource Accent}" BorderThickness="1"
+            IsVisible="{Binding HudEditorVisible}" IsHitTestVisible="False">
+      <TextBlock Text="РЕДАКТОР HUD · перетаскивай блоки" Foreground="{DynamicResource AccentHover}" FontSize="11"/>
+    </Border>
+
+    <!-- Легкое затемнение игры, когда меню открыто -->
+    <Border Background="#59000000" IsVisible="{Binding IsMenuOpen}" IsHitTestVisible="False"/>
+    <Border IsVisible="{Binding IsMenuOpen}" MaxWidth="720" MaxHeight="480" Margin="8"
+            Background="{DynamicResource BgDeep}" CornerRadius="{StaticResource PanelRadius}"
+            BorderBrush="{DynamicResource BorderStrong}" BorderThickness="1" Padding="16">
+      <Border.RenderTransform>
+        <TranslateTransform X="{Binding MenuOffsetX}" Y="{Binding MenuOffsetY}"/>
+      </Border.RenderTransform>
+      <Grid Classes="reveal" ColumnDefinitions="144,*" RowDefinitions="Auto,*,Auto" ColumnSpacing="16" RowSpacing="12">
+        <Border Background="Transparent" Tag="menu" ToolTip.Tip="Перетащить меню"
+                PointerPressed="HudItem_PointerPressed" PointerMoved="HudItem_PointerMoved" PointerReleased="HudItem_PointerReleased">
+          <TextBlock Text="SDVG" Classes="h2" Foreground="{DynamicResource Accent}" VerticalAlignment="Center"/>
+        </Border>
+        <TextBox Grid.Column="1" Text="{Binding Search, Mode=TwoWay}" PlaceholderText="Поиск по функциям"/>
+        <ListBox Grid.Row="1" ItemsSource="{Binding Sections}" SelectedIndex="{Binding MenuSection, Mode=TwoWay}"/>
+        <ScrollViewer Grid.Row="1" Grid.Column="1" Offset="{Binding MenuScroll, Mode=TwoWay}">
+          <StackPanel Spacing="12" Margin="0,0,8,0">
+            <TextBlock Text="Нет совпадений. Попробуйте другое слово." Classes="sub" IsVisible="{Binding NoResults}" TextWrapping="Wrap"/>
+            <StackPanel Spacing="12" IsVisible="{Binding ShowAim}">
+        <!-- Прицел вкл/выкл -->
+        <Border Background="{DynamicResource BgInput}" CornerRadius="10" Padding="11,4" BorderBrush="{DynamicResource BorderSoft}" BorderThickness="1">
+          <Grid ColumnDefinitions="Auto,*">
+            <CheckBox Content="Показывать прицел" IsChecked="{Binding CrosshairEnabled, Mode=TwoWay}" FontWeight="SemiBold"/>
+            <TextBlock Grid.Column="1" Text="{Binding Summary}" Classes="faint" HorizontalAlignment="Right" VerticalAlignment="Center" TextTrimming="CharacterEllipsis"/>
+          </Grid>
+        </Border>
+
+
+        <!-- Форма -->
+        <Grid ColumnDefinitions="Auto,*" ColumnSpacing="10">
+          <TextBlock Text="Форма" Classes="label" VerticalAlignment="Center" Width="64"/>
+          <ComboBox Grid.Column="1" ItemsSource="{Binding Styles}" SelectedItem="{Binding SelectedStyle, Mode=TwoWay}" HorizontalAlignment="Stretch" MinHeight="32" Padding="10,5"/>
+        </Grid>
+
+        <!-- Цвет -->
+        <StackPanel Spacing="6">
+          <TextBlock Text="Цвет прицела" Classes="label"/>
+          <WrapPanel>
+            <Button Width="25" Height="25" Padding="0" MinWidth="0" CornerRadius="4" Margin="0,0,6,4"
+                    Background="#FFFFFF" BorderBrush="#6670857A" BorderThickness="1" Click="Swatch_Click" Tag="#FFFFFF" ToolTip.Tip="Белый"/>
+            <Button Width="25" Height="25" Padding="0" MinWidth="0" CornerRadius="4" Margin="0,0,6,4"
+                    Background="#3FE07A" BorderBrush="#6670857A" BorderThickness="1" Click="Swatch_Click" Tag="#3FE07A" ToolTip.Tip="Зелёный"/>
+            <Button Width="25" Height="25" Padding="0" MinWidth="0" CornerRadius="4" Margin="0,0,6,4"
+                    Background="#55E6FF" BorderBrush="#6670857A" BorderThickness="1" Click="Swatch_Click" Tag="#55E6FF" ToolTip.Tip="Голубой"/>
+            <Button Width="25" Height="25" Padding="0" MinWidth="0" CornerRadius="4" Margin="0,0,6,4"
+                    Background="#FF5D6C" BorderBrush="#6670857A" BorderThickness="1" Click="Swatch_Click" Tag="#FF5D6C" ToolTip.Tip="Красный"/>
+            <Button Width="25" Height="25" Padding="0" MinWidth="0" CornerRadius="4" Margin="0,0,6,4"
+                    Background="#FFD84D" BorderBrush="#6670857A" BorderThickness="1" Click="Swatch_Click" Tag="#FFD84D" ToolTip.Tip="Жёлтый"/>
+            <Button Width="25" Height="25" Padding="0" MinWidth="0" CornerRadius="4" Margin="0,0,6,4"
+                    Background="#FF7AD9" BorderBrush="#6670857A" BorderThickness="1" Click="Swatch_Click" Tag="#FF7AD9" ToolTip.Tip="Розовый"/>
+            <Button Width="25" Height="25" Padding="0" MinWidth="0" CornerRadius="4" Margin="0,0,6,4"
+                    Background="#B58CFF" BorderBrush="#6670857A" BorderThickness="1" Click="Swatch_Click" Tag="#B58CFF" ToolTip.Tip="Фиолетовый"/>
+            <Button Width="25" Height="25" Padding="0" MinWidth="0" CornerRadius="4" Margin="0,0,6,4"
+                    Background="#FF9F43" BorderBrush="#6670857A" BorderThickness="1" Click="Swatch_Click" Tag="#FF9F43" ToolTip.Tip="Оранжевый"/>
+          </WrapPanel>
+          <Grid ColumnDefinitions="*,Auto" ColumnSpacing="7">
+            <TextBox Text="{Binding HexInput, Mode=TwoWay}" PlaceholderText="#55E6FF" MinHeight="30" Padding="10,4" FontSize="12"/>
+            <Button Grid.Column="1" Classes="tool" Command="{Binding ApplyHexCommand}" Content="Применить" Padding="11,4" FontSize="12"/>
+          </Grid>
+          <TextBlock Text="{Binding HexStatus}" Classes="faint" Foreground="{DynamicResource Danger}" IsVisible="{Binding HasHexStatus}" TextWrapping="Wrap"/>
+        </StackPanel>
+
+        <!-- Размеры -->
+        <StackPanel Spacing="2">
+          <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="8">
+            <TextBlock Text="Длина лучей" Classes="label" VerticalAlignment="Center" Width="116"/>
+            <Slider Grid.Column="1" Minimum="0" Maximum="30" TickFrequency="1" IsSnapToTickEnabled="True" Value="{Binding Size, Mode=TwoWay}"
+                    Height="26" MinHeight="0" VerticalAlignment="Center" Margin="0"/>
+            <TextBlock Grid.Column="2" Text="{Binding Size, StringFormat='{}{0:0} px'}" Classes="faint" Width="44" TextAlignment="Right" VerticalAlignment="Center"/>
+          </Grid>
+          <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="8">
+            <TextBlock Text="Зазор от центра" Classes="label" VerticalAlignment="Center" Width="116"/>
+            <Slider Grid.Column="1" Minimum="0" Maximum="20" TickFrequency="1" IsSnapToTickEnabled="True" Value="{Binding Gap, Mode=TwoWay}"
+                    Height="26" MinHeight="0" VerticalAlignment="Center" Margin="0"/>
+            <TextBlock Grid.Column="2" Text="{Binding Gap, StringFormat='{}{0:0} px'}" Classes="faint" Width="44" TextAlignment="Right" VerticalAlignment="Center"/>
+          </Grid>
+          <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="8">
+            <TextBlock Text="Толщина" Classes="label" VerticalAlignment="Center" Width="116"/>
+            <Slider Grid.Column="1" Minimum="1" Maximum="8" TickFrequency="1" IsSnapToTickEnabled="True" Value="{Binding Thickness, Mode=TwoWay}"
+                    Height="26" MinHeight="0" VerticalAlignment="Center" Margin="0"/>
+            <TextBlock Grid.Column="2" Text="{Binding Thickness, StringFormat='{}{0:0} px'}" Classes="faint" Width="44" TextAlignment="Right" VerticalAlignment="Center"/>
+          </Grid>
+          <CheckBox Content="Тёмная обводка прицела" IsChecked="{Binding Outline, Mode=TwoWay}" MinHeight="28"/>
+        </StackPanel>
+
+
+            </StackPanel>
+            <StackPanel Spacing="12" IsVisible="{Binding ShowHud}">
+              <TextBlock Text="Игровой HUD" Classes="h2"/>
+              <CheckBox Content="Клики в секунду" IsChecked="{Binding CpsHudEnabled, Mode=TwoWay}" ToolTip.Tip="Показывает нажатия левой и правой кнопок мыши"/>
+              <CheckBox Content="Клавиши движения" IsChecked="{Binding KeysHudEnabled, Mode=TwoWay}" ToolTip.Tip="Подсвечивает нажатые клавиши"/>
+              <ToggleButton Content="Редактор HUD" IsChecked="{Binding IsHudEditor, Mode=TwoWay}" ToolTip.Tip="Перетащите счётчик и клавиши в нужное место"/>
+              <TextBlock Text="{Binding NativeHudStatus}" Classes="sub" TextWrapping="Wrap"/>
+              <StackPanel IsVisible="{Binding NativeHudConnected}">
+                <TextBlock Text="{Binding NativeHudPlayer}"/>
+                <TextBlock Text="{Binding NativeHudDimension}"/>
+                <TextBlock Text="{Binding NativeHudCoordinates}"/>
+                <TextBlock Text="{Binding NativeHudHealth}"/>
+              </StackPanel>
+            </StackPanel>
+            <StackPanel Spacing="12" IsVisible="{Binding ShowProfile}">
+              <TextBlock Text="Клавиша меню" Classes="h2"/>
+              <ComboBox ItemsSource="{Binding MenuKeys}" SelectedIndex="{Binding MenuKeyIndex, Mode=TwoWay}" HorizontalAlignment="Stretch" ToolTip.Tip="Открыть или закрыть меню во время игры"/>
+              <TextBlock Text="Профиль HUD" Classes="label"/>
+              <TextBox Text="{Binding ProfileName, Mode=TwoWay}" PlaceholderText="Название профиля"/>
+              <WrapPanel>
+                <Button Classes="tool" Content="Сохранить профиль" Command="{Binding SaveProfileCommand}"/>
+                <Button Classes="tool" Content="Сбросить HUD" Command="{Binding ResetDefaultsCommand}"/>
+              </WrapPanel>
+            </StackPanel>
+          </StackPanel>
+        </ScrollViewer>
+        <TextBlock Grid.Row="2" Classes="sub" Text="Esc — закрыть" VerticalAlignment="Center"/>
+        <Grid Grid.Row="2" Grid.Column="1" ColumnDefinitions="*,Auto">
+          <TextBlock Classes="sub" Text="{Binding ProfileStatusText}" TextWrapping="Wrap" VerticalAlignment="Center"/>
+          <Button Grid.Column="1" Classes="primary" Click="CloseMenu_Click" Content="В игру"/>
+        </Grid>
+      </Grid>
+    </Border>
+  </Grid>
+</Window>

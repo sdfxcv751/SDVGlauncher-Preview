@@ -1,0 +1,115 @@
+<Window xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:vm="using:SDVGLauncher.ViewModels"
+        xmlns:ic="using:FluentIcons.Avalonia"
+        x:Class="SDVGLauncher.Views.ModPresetsWindow"
+        x:DataType="vm:ModPresetsViewModel"
+        Title="Наборы модов"
+        Width="1100" Height="690"
+        MinWidth="920" MinHeight="580"
+        Background="{DynamicResource BgDeep}"
+        WindowStartupLocation="CenterOwner">
+
+  <Grid RowDefinitions="Auto,*,Auto" Margin="24,20,24,18">
+
+    <!-- Шапка -->
+    <Grid Grid.Row="0" ColumnDefinitions="Auto,*,Auto" ColumnSpacing="14" Margin="0,0,0,14">
+      <Border Width="46" Height="46" CornerRadius="10" Background="{DynamicResource AccentSoft}" BorderBrush="{DynamicResource BorderSoft}" BorderThickness="1">
+        <ic:FluentIcon Icon="Box" IconSize="Size20" Foreground="#FFFFFF" HorizontalAlignment="Center" VerticalAlignment="Center"/>
+      </Border>
+      <StackPanel Grid.Column="1" VerticalAlignment="Center" Spacing="2">
+        <TextBlock Text="Наборы модов" Classes="h1"/>
+        <TextBlock Text="Готовые подборки с Modrinth: оптимизация, PvP, CIT и косметика. Устанавливаются в один клик вместе с зависимостями." Classes="sub" TextWrapping="Wrap"/>
+      </StackPanel>
+    </Grid>
+
+    <ScrollViewer Grid.Row="1">
+      <StackPanel Spacing="12" Margin="0,0,6,0">
+
+        <!-- Целевой экземпляр -->
+        <Border Classes="card">
+          <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="12">
+            <Border Width="38" Height="38" CornerRadius="10" Background="{DynamicResource AccentSoft}">
+              <ic:FluentIcon Icon="PuzzlePiece" IconSize="Size20" Foreground="{DynamicResource AccentHover}" HorizontalAlignment="Center" VerticalAlignment="Center"/>
+            </Border>
+            <StackPanel Grid.Column="1" VerticalAlignment="Center" Spacing="1">
+              <TextBlock Text="Куда устанавливать" Classes="h"/>
+              <TextBlock Text="{Binding CompatibilityHint}" Classes="faint" TextWrapping="Wrap"/>
+            </StackPanel>
+            <ComboBox Grid.Column="2" ItemsSource="{Binding Instances}" SelectedItem="{Binding SelectedInstance, Mode=TwoWay}"
+                      MinWidth="280" VerticalAlignment="Center"/>
+          </Grid>
+        </Border>
+
+        <Border Background="{DynamicResource AccentSoft}" CornerRadius="10" Padding="11,8"
+                BorderBrush="{DynamicResource BorderStrong}" BorderThickness="1"
+                IsVisible="{Binding IsVanilla}">
+          <StackPanel Orientation="Horizontal" Spacing="8">
+            <ic:FluentIcon Icon="Info" IconSize="Size16" Foreground="{DynamicResource AccentHover}"/>
+            <TextBlock Text="Выбран Vanilla-экземпляр — моды не поддерживаются. Откройте «Новый профиль» и выберите Fabric или NeoForge." Classes="sub" TextWrapping="Wrap"/>
+          </StackPanel>
+        </Border>
+
+        <!-- Карточки наборов -->
+        <ItemsControl ItemsSource="{Binding Presets}">
+          <ItemsControl.ItemsPanel>
+            <ItemsPanelTemplate>
+              <UniformGrid Columns="3"/>
+            </ItemsPanelTemplate>
+          </ItemsControl.ItemsPanel>
+          <ItemsControl.ItemTemplate>
+            <DataTemplate x:DataType="vm:PresetCardViewModel">
+              <Border Classes="card" Margin="0,0,12,0">
+                <Grid RowDefinitions="Auto,Auto,Auto,Auto,Auto,*,Auto" RowSpacing="10">
+                  <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="10">
+                    <Border Width="44" Height="44" CornerRadius="9" Background="{DynamicResource AccentSoft}" BorderBrush="{DynamicResource BorderSoft}" BorderThickness="1">
+                      <TextBlock Text="{Binding Glyph}" FontSize="21" HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                    </Border>
+                    <StackPanel Grid.Column="1" VerticalAlignment="Center" Spacing="1">
+                      <TextBlock Text="{Binding Title}" Classes="h2"/>
+                      <TextBlock Text="{Binding Subtitle}" Classes="faint"/>
+                    </StackPanel>
+                    <Border Grid.Column="2" Background="{DynamicResource BgInput}" CornerRadius="7" Padding="7,3" VerticalAlignment="Top">
+                      <TextBlock Text="{Binding CountText}" Classes="faint"/>
+                    </Border>
+                  </Grid>
+
+                  <TextBlock Grid.Row="1" Text="{Binding Description}" Classes="sub" TextWrapping="Wrap"/>
+
+                  <Border Grid.Row="2" Background="{DynamicResource BgInput}" CornerRadius="10" Padding="10,8"
+                          BorderBrush="{DynamicResource BorderSoft}" BorderThickness="1" VerticalAlignment="Top">
+                    <TextBlock Text="{Binding ModsText}" FontSize="11" Foreground="{DynamicResource TextDim}"
+                               TextWrapping="Wrap" LineHeight="17"/>
+                  </Border>
+
+                  <TextBlock Grid.Row="3" Text="{Binding Status}" FontSize="12" Foreground="{DynamicResource TextMain}"
+                             TextWrapping="Wrap" IsVisible="{Binding HasStatus}"/>
+                  <TextBlock Grid.Row="4" Text="{Binding Details}" Classes="faint" TextWrapping="Wrap" IsVisible="{Binding HasDetails}"/>
+
+                  <Button Grid.Row="6" Classes="primary" HorizontalAlignment="Stretch" HorizontalContentAlignment="Center"
+                          Command="{Binding InstallPresetCommand}" CommandParameter="{Binding}"
+                          ToolTip.Tip="Скачать и установить все совместимые моды набора в выбранный экземпляр">
+                    <StackPanel Orientation="Horizontal" Spacing="8">
+                      <ic:FluentIcon Icon="ArrowDownload" IconSize="Size16" Foreground="#FFFFFF"/>
+                      <TextBlock Text="{Binding ButtonText}" Foreground="#FFFFFF" FontWeight="Bold"/>
+                    </StackPanel>
+                  </Button>
+                </Grid>
+              </Border>
+            </DataTemplate>
+          </ItemsControl.ItemTemplate>
+        </ItemsControl>
+
+        <TextBlock Text="Зависимости (например, Fabric API) устанавливаются автоматически. Моды, для которых нет сборки под версию и загрузчик экземпляра, аккуратно пропускаются и перечисляются в отчёте."
+                   Classes="faint" TextWrapping="Wrap"/>
+      </StackPanel>
+    </ScrollViewer>
+
+    <!-- Низ -->
+    <Grid Grid.Row="2" ColumnDefinitions="*,Auto" Margin="0,14,0,0">
+      <TextBlock Text="{Binding Status}" Classes="sub" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" Margin="0,0,12,0"/>
+      <Button Grid.Column="1" Classes="primary" Click="Close_Click" Content="Закрыть"/>
+    </Grid>
+  </Grid>
+</Window>
+

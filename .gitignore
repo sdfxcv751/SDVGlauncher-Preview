@@ -1,0 +1,13 @@
+out/
+**/bin/
+**/obj/
+node_modules/
+.env*
+*.user
+*.log
+*.pfx
+*.pem
+*.zip
+*.exe
+*.dll
+msauth.json
