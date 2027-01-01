@@ -1,0 +1,23 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 880 480" fill="none">
+<defs><linearGradient id="sky" x2="0" y2="1" gradientUnits="objectBoundingBox"><stop stop-color="#d194ac"/><stop offset=".61" stop-color="#e8a7bd"/><stop offset="1" stop-color="#e5b4ba"/></linearGradient><linearGradient id="water" x2="0" y2="1" gradientUnits="objectBoundingBox"><stop stop-color="#9682a0"/><stop offset="1" stop-color="#665e83"/></linearGradient></defs>
+<path fill="url(#sky)" d="M0 0h880v480H0z"/>
+<circle cx="655" cy="138" r="74" fill="#ffe2be" opacity=".92"/>
+<path d="M0 285 99 198l58 39 129-125 151 126 71-40 100 85 118-193 154 162v228H0z" fill="#a585aa"/>
+<path d="m0 371 175-142 108 74 131-51 62 40 109-40 66 31 53-68 176 110v155H0z" fill="#846d98"/>
+<path d="M0 357h168v-35h95v18h110v-25h208v19h125v-19h174v165H0z" fill="url(#water)"/>
+<path d="M307 373h96v2h-96zm272 10h126v2H579zm-22-35h115v2H557zm-69 47h132v2H488zm-54 15h108v3H434zm205 14h120v2H639zm-262 32h75v2h-75z" fill="#f0c2c3" opacity=".5"/>
+<path d="M0 378h107v26h134v26h72v50H0zm880-26H752v27h-48v42h-42v59h218z" fill="#584b72"/>
+<path d="M0 358h97v24h117v24h40v22H0zm880-21H774v18h-56v26h-42v25h204z" fill="#797088"/>
+<path d="M711 349h108v22H711z" fill="#634954"/>
+<path d="M683 342h159v11H683z" fill="#e2a6a7"/>
+<path d="M0 325h28v-62h25v-36h30v-40h52v27h23v54h58v36h20v56H0z" fill="#79577a"/>
+<path fill="#574358" d="M129 345h15V192h-15zM143 270h10l56-63-11-8zm-74-41 59 45 4-13-58-44z"/>
+<path fill="#9a688c" d="M22 180v-38h40v-34h44V79h44v28h51v24h49v38h28v44h-56v22h-40v-29h-44v31H90v-29H45v-28z"/>
+<path fill="#ca83a9" d="M42 155h35v-25h44V97h39v29h48v23h31v29h21v24h-63v17h-41v-32H98v25H66v-26H42z"/>
+<path fill="#ecacc1" d="M80 153h29v-18h36v-22h26v32h39v19h-26v24h-50v-12H80zm124 19h35v13h-35z"/>
+<path fill="#58455b" d="M800 330h11v-88h-11z"/>
+<path fill="#aa7799" d="M756 217h20v-22h29v-21h31v16h26v22h18v38h-34v17h-30v-21h-44v-9h-16z"/>
+<path fill="#dda3b9" d="M771 218h25v-18h31v-12h13v25h23v26h-27v13h-20v-27h-45z"/>
+<path fill="#f8c7cd" d="M281 171h11v5h-11zm23 58h8v6h-8zm58-75h7v4h-7zm34 43h9v5h-9zm50-94h10v4h-10zm12 148h8v4h-8zm-123 31h7v5h-7zm-71-52h6v5h-6zm365 7h11v4h-11zm58 18h7v4h-7zm-93-221h12v5h-12z"/>
+<path d="M0 0h880v480H0z" stroke="#fff4dc" stroke-opacity=".25"/>
+</svg>
