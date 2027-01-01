@@ -47,7 +47,7 @@ async function main() {
         }
         throw Error('Expected launcher control or state not found')
       }
-      const root = document.documentElement
+      const root = await until(() => document.documentElement)
       const theme = await until(() => document.getElementById('sdvg-theme'))
       const zoom = await until(() => document.querySelector('#sdvg-zoom:enabled'))
       if (!verify) {
