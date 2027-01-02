@@ -1,0 +1,77 @@
+name: Publish verified Unix previews
+on:
+  push:
+    branches: ['preview/publish-unix-0.1.4']
+permissions:
+  contents: read
+jobs:
+  verify:
+    if: github.repository_id == '1520622850' && github.event.head_commit.message == 'Publish verified Unix preview 0.1.4 assets'
+    permissions:
+      contents: read
+      actions: read
+    runs-on: ubuntu-latest
+    env:
+      GH_TOKEN: ${{ github.token }}
+      SOURCE_SHA: 26c4cca3a3c480922006de9fb5b365d56593567e
+    steps:
+      - name: Fetch and verify exact CI artifacts
+        run: |
+          set -euo pipefail
+          mkdir release-assets
+          publish_asset() {
+            local id="$1" container_name="$2" inner="$3" sha="$4" job_id="$5"
+            gh api "repos/$GITHUB_REPOSITORY/actions/jobs/$job_id" \
+              --jq '.head_sha + ":" + .conclusion + ":" + (.run_id | tostring)' | \
+              grep -Fx "$SOURCE_SHA:success:53221781476"
+            gh api "repos/$GITHUB_REPOSITORY/actions/artifacts/$id" \
+              --jq '[.name, .workflow_run.head_sha, (.workflow_run.id | tostring), (.expired | tostring), .digest] | join(":")' | \
+              grep -Fx "$container_name:$SOURCE_SHA:53221781476:false:sha256:$sha"
+            gh api "repos/$GITHUB_REPOSITORY/actions/artifacts/$id/zip" > container.zip
+            printf '%s  %s\n' "$sha" container.zip | sha256sum --strict -c -
+            unzip -p container.zip "$inner" > "release-assets/$inner"
+            unzip -p container.zip "$inner.sha256" > "release-assets/$inner.sha256"
+            test -s "release-assets/$inner"
+            sha256sum "release-assets/$inner" | awk -v file="$inner" '{print $1 "  " file}' | \
+              diff - "release-assets/$inner.sha256"
+            (cd release-assets; sha256sum --strict -c "$inner.sha256"; cat "$inner.sha256" >> SHA256SUMS.txt)
+          }
+          publish_asset 18434925741 SDVGlauncher-linux-x64 SDVGlauncher-linux-x64.tar.gz \
+            615e0dab83efa4bccded58cd0f5d30cf10858665beb93d1df52dd4c9fca53297 164813912678
+          publish_asset 18434915301 SDVGlauncher-macos-x64 SDVGlauncher-macos-x64.zip \
+            d4f6d388785294273527d402c0685709a7166f3c4d9f312548a12edf578a2367 164813912476
+          cat release-assets/SHA256SUMS.txt
+      - uses: actions/upload-artifact@v4
+        with:
+          name: verified-native-release-assets
+          path: release-assets
+          if-no-files-found: error
+  publish:
+    needs: verify
+    if: github.repository_id == '1520622850' && github.ref == 'refs/heads/preview/publish-unix-0.1.4'
+    permissions:
+      contents: write
+    runs-on: ubuntu-latest
+    env:
+      GH_TOKEN: ${{ github.token }}
+      TAG: v0.1.4-unix-preview
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@v4
+        with:
+          name: verified-native-release-assets
+          path: release-assets
+      - name: Publish only Linux x64 and macOS Intel
+        run: |
+          set -euo pipefail
+          (cd release-assets; sha256sum --strict -c SHA256SUMS.txt)
+          gh release create "$TAG" release-assets/SDVGlauncher-linux-x64.tar.gz \
+            release-assets/SDVGlauncher-macos-x64.zip \
+            release-assets/SDVGlauncher-linux-x64.tar.gz.sha256 \
+            release-assets/SDVGlauncher-macos-x64.zip.sha256 \
+            release-assets/SHA256SUMS.txt \
+            --repo "$GITHUB_REPOSITORY" --target 26c4cca3a3c480922006de9fb5b365d56593567e \
+            --title 'SDVGlauncher 0.1.4 Preview · Linux & macOS Intel' --prerelease --notes-file release/UNIX-PREVIEW.md
+          gh release view "$TAG" --repo "$GITHUB_REPOSITORY" --json url,assets,isPrerelease,isDraft
