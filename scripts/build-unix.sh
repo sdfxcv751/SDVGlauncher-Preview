@@ -13,6 +13,13 @@ case "$(uname -s)/$(uname -m)" in
   Darwin/x86_64) platform=darwin; arch=x64; rid=osx-x64;;
   *) printf 'No package target for %s/%s\n' "$(uname -s)" "$(uname -m)" >&2; exit 1;;
 esac
+suffix=
+if [[ "${SDVG_MAC_TARGET:-}" == arm64-compile-only && "$platform/$arch" == darwin/x64 ]]; then
+  arch=arm64; rid=osx-arm64; suffix=-compile-only
+elif [[ -n "${SDVG_MAC_TARGET:-}" ]]; then
+  printf '%s\n' 'Cross-packaging supports only Apple Silicon from an Intel Mac.' >&2
+  exit 1
+fi
 archive="electron-v$version-$platform-$arch.zip"
 base="https://github.com/electron/electron/releases/download/v$version"
 download() { curl --proto '=https' --tlsv1.2 --fail --show-error --silent --location --retry 3 --max-time 150 "$1" -o "$2"; }
@@ -28,7 +35,7 @@ if [[ "$platform" == darwin ]]; then
     /usr/libexec/PlistBuddy -c "Add :CFBundleDisplayName string $name" "$app/Contents/Info.plist"
   /usr/libexec/PlistBuddy -c "Set :CFBundleName $name" "$app/Contents/Info.plist"
   /usr/libexec/PlistBuddy -c 'Set :CFBundleIdentifier io.sdvg.launcher' "$app/Contents/Info.plist"
-  bundle="$out/$name-macos-$arch.zip"
+  bundle="$out/$name-macos-$arch$suffix.zip"
 else
   app="$staging/$name"
   mkdir -p "$app/runtime"

@@ -1,0 +1,56 @@
+name: Apple Silicon desktop compile-only
+on:
+  push:
+    branches: ['preview/macos-arm64-compile-only']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  compile-and-inspect:
+    if: github.repository_id == '1520622850'
+    runs-on: macos-15-intel
+    timeout-minutes: 18
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '10.0.x'
+      - name: Cross-package ARM64 without attempting execution
+        id: package
+        env:
+          SDVG_MAC_TARGET: arm64-compile-only
+        run: |
+          test "$(uname -m)" = x86_64
+          bash scripts/build-unix.sh
+      - name: Inspect extracted ARM64 application and verify its signature
+        env:
+          ARM_ARCHIVE: ${{ steps.package.outputs.bundle }}
+        run: |
+          set -euo pipefail
+          scratch="$(mktemp -d)"
+          trap 'rm -rf "$scratch"' EXIT
+          ditto -x -k "$ARM_ARCHIVE" "$scratch"
+          app="$scratch/SDVGlauncher.app"
+          backend="$app/Contents/Resources/app/backend"
+          test -x "$app/Contents/MacOS/Electron"
+          test -x "$backend/SDVGLauncher"
+          for item in "$app/Contents/MacOS/Electron" "$backend/SDVGLauncher" "$backend/libcoreclr.dylib"; do
+            test "$(lipo -archs "$item")" = arm64
+            file "$item"
+          done
+          for item in index.html index.js preload.js passport.js expedition-logic.js THIRD-PARTY-NOTICES.txt backend/SDVGLauncher.dll; do
+            test -s "$app/Contents/Resources/app/$item"
+          done
+          codesign --verify --deep --strict --verbose=2 "$app"
+          codesign -d --verbose=4 "$app" 2>&1 | grep -F 'Signature=adhoc'
+          (cd "$(dirname "$ARM_ARCHIVE")"; shasum -a 256 -c "$(basename "$ARM_ARCHIVE").sha256"; cat "$(basename "$ARM_ARCHIVE").sha256")
+          printf '%s\n' 'COMPILE-ONLY: the actual ARM64 application was not executed. Not notarized.'
+      - uses: actions/upload-artifact@v4
+        with:
+          name: SDVGlauncher-macos-arm64-COMPILE-ONLY
+          path: |
+            out/unix/SDVGlauncher-macos-arm64-compile-only.zip
+            out/unix/SDVGlauncher-macos-arm64-compile-only.zip.sha256
+          if-no-files-found: error
