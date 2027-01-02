@@ -1,7 +1,7 @@
 name: Native macOS and Linux desktop
 on:
   push:
-    branches: ['preview/unix-desktop']
+    branches: ['preview/unix-desktop-arm-retry']
   workflow_dispatch:
 permissions:
   contents: read
@@ -13,12 +13,8 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - runner: ubuntu-22.04
-            artifact: SDVGlauncher-linux-x64
-          - runner: macos-15
+          - runner: macos-26
             artifact: SDVGlauncher-macos-arm64
-          - runner: macos-15-intel
-            artifact: SDVGlauncher-macos-x64
     runs-on: ${{ matrix.runner }}
     steps:
       - uses: actions/checkout@v4
