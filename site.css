@@ -66,3 +66,20 @@ code{font-size:.91em;overflow-wrap:anywhere}
 
 
 @media(max-width:340px){ .topbar .nav-link{ display:none; } }
+
+.versions{scroll-margin-top:16px;padding-block:clamp(22px,4vw,47px) clamp(30px,5vw,58px)}
+.versions h2{margin-bottom:20px}
+.edition-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:clamp(12px,2vw,20px)}
+.release-card{min-width:0;display:flex;flex-direction:column;border:1px solid var(--line);border-radius:18px;padding:clamp(14px,2vw,23px);background:var(--surface)}
+.release-platform{display:flex;gap:10px;align-items:center;color:var(--muted);font-size:.875rem;font-weight:650;margin-bottom:15px}
+.release-glyph{display:grid;place-items:center;flex:none;width:36px;height:36px;border-radius:10px;background:var(--chip);color:var(--link)}
+.release-glyph svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.55;stroke-linecap:round;stroke-linejoin:round}
+.release-card h3{margin:0 0 7px;font-size:clamp(1.13rem,2vw,1.35rem);letter-spacing:-.03em}
+.release-status{align-self:start;padding:4px 9px;margin:0 0 12px;border-radius:9px;background:var(--notice);color:var(--ink);font-weight:690;font-size:.81rem}
+.release-copy{color:var(--muted);font-size:.95rem;margin-bottom:17px}
+.release-actions{margin-top:auto;display:flex;flex-wrap:wrap;align-items:center;gap:8px 14px;font-size:.9rem}
+.release-actions>a:not(.primary){display:inline-flex;align-items:center;min-height:44px}
+.release-actions .primary{min-height:44px;padding:8px 13px;font-size:.94rem}
+.android-install{margin-top:16px}
+@media(max-width:720px){.edition-grid{grid-template-columns:1fr}}
+@media(max-width:420px){.release-card .primary{width:auto}}
