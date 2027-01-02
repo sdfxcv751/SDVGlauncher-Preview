@@ -3,6 +3,11 @@ const assert = require('node:assert/strict')
 module.exports = async function packagedSmoke(window) {
   require('./window-bounds.fixture.cjs')
   require('./startup-watch.fixture.cjs')
+  require('./passport.fixture.cjs')
+  const describe = require('./launch-readiness.js').describe
+  assert.equal(describe({}).account, false)
+  assert.equal(describe({ canAuthenticate:true }).account, true)
+  assert.equal(describe({ canAuthenticate:true, hasMinecraftAccount:true }).reason, '')
   const area = require('electron').screen.getPrimaryDisplay().workArea
   const actual = window.getBounds()
   const expected = require('./window-bounds.cjs').initialWindowBounds(area)
@@ -53,6 +58,30 @@ module.exports = async function packagedSmoke(window) {
     await until(() => value.textContent === '100%')
     document.getElementById('sdvg-zoom-close').click()
     await until(() => !dialog.open && document.activeElement === button)
+    const passport = await until(() => document.querySelector('.pearl-theme-dock #sdvg-passport:not([hidden])'))
+    passport.click()
+    const passportDialog = document.getElementById('sdvg-passport-dialog')
+    if (!passportDialog.open) throw Error('Passport dialog did not open')
+    const out = document.getElementById('sdvg-passport-result')
+    await until(() => !document.getElementById('sdvg-passport-open').disabled)
+    const current = await window.sdvg.readPassport()
+    if (JSON.stringify(current) !== JSON.stringify({build:{format:'sdvg-build-passport-v1',version:'1.21.1',loader:'Fabric',mods:['active.jar']}}))
+      throw Error('Wrong selected profile or files in passport')
+    const drop = new DataTransfer()
+    drop.items.add(new File([JSON.stringify({...current.build, version:'1.21.4', mods:['friend-only.jar']})], 'friend.json', {type:'application/json'}))
+    const input = document.getElementById('sdvg-passport-file')
+    input.files = drop.files
+    input.dispatchEvent(new Event('change', {bubbles:true}))
+    await until(() => out.textContent.includes('friend-only.jar') && out.textContent.includes('active.jar') && out.textContent.includes('1.21.4'))
+    document.getElementById('sdvg-passport-close').click()
+    await until(() => !passportDialog.open && document.activeElement === passport)
+    const launch = await until(() => Array.from(document.querySelectorAll('.launch')).find(b => b.textContent.includes('О запуске игры')))
+    launch.click()
+    const readiness = document.getElementById('sdvg-launch-readiness')
+    if (!readiness.open || !document.getElementById('sdvg-launch-reason').textContent.includes('вход Microsoft')
+        || !document.getElementById('sdvg-launch-account').hidden) throw Error('Preview launch status is not honest or visible')
+    readiness.querySelector('form button').click()
+    await until(() => !readiness.open && document.activeElement === launch)
     return [before, after, stored, root.dataset.theme, button.textContent, button.getAttribute('aria-label')]
   }).toString() + ")()", true))
   assert.deepEqual(values, ['rose','night','night','rose','100%','Масштаб интерфейса: 100%'])
@@ -81,5 +110,6 @@ module.exports = async function packagedSmoke(window) {
       return true
     }).toString() + ")()", true))
     assert.equal(compact,true)
+    await phase('Expeditions', () => require('./expedition-smoke.cjs')(contents))
   } finally { window.setBounds(original) }
 }

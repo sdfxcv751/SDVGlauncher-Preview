@@ -44,7 +44,7 @@ jobs:
 
   installer:
     needs: build
-    if: github.repository_id == '1520622850' && github.event_name == 'push' && (github.ref == 'refs/heads/preview/unified-branding' || (github.ref == 'refs/heads/main' && github.event.head_commit.message == 'Release Windows preview 0.1.3'))
+    if: github.repository_id == '1520622850' && github.event_name == 'push' && ((github.ref == 'refs/heads/preview/unified-branding' || github.ref == 'refs/heads/preview/expeditions-and-passports' || github.ref == 'refs/heads/preview/windows-morning') || (github.ref == 'refs/heads/main' && github.event.head_commit.message == 'Release Windows preview 0.1.4'))
     runs-on: windows-latest
     timeout-minutes: 18
     permissions:
@@ -87,16 +87,25 @@ jobs:
           if (!$uninstaller) { throw 'Missing uninstaller.' }
           $u = Start-Process -FilePath $uninstaller.FullName -ArgumentList @('/VERYSILENT','/SUPPRESSMSGBOXES','/NORESTART') -WindowStyle Hidden -Wait -PassThru
           if ($u.ExitCode -ne 0 -or (Test-Path (Join-Path $testDir 'SDVG.exe'))) { throw 'Uninstall verification failed.' }
+      - name: Hash tested installer
+        shell: pwsh
+        run: |
+          $file = 'installer-out/SDVGlauncher-Setup-x64.exe'
+          $digest = (Get-FileHash -LiteralPath $file -Algorithm SHA256).Hash.ToLowerInvariant()
+          "$digest  SDVGlauncher-Setup-x64.exe" | Set-Content -LiteralPath 'installer-out/SDVGlauncher-Setup-x64.exe.sha256' -Encoding ascii
+          Write-Output "Installer SHA-256: $digest"
       - name: Save tested installer
         uses: actions/upload-artifact@v4
         with:
           name: SDVGlauncher-setup-x64
-          path: installer-out/SDVGlauncher-Setup-x64.exe
+          path: |
+            installer-out/SDVGlauncher-Setup-x64.exe
+            installer-out/SDVGlauncher-Setup-x64.exe.sha256
           if-no-files-found: error
 
   publish:
     needs: [build, installer]
-    if: github.repository_id == '1520622850' && github.event_name == 'push' && github.ref == 'refs/heads/main' && github.event.head_commit.message == 'Release Windows preview 0.1.3'
+    if: github.repository_id == '1520622850' && github.event_name == 'push' && github.ref == 'refs/heads/main' && github.event.head_commit.message == 'Release Windows preview 0.1.4'
     runs-on: windows-latest
     timeout-minutes: 12
     permissions:
@@ -119,7 +128,7 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           $ErrorActionPreference = 'Stop'
-          $tag = 'v0.1.3-preview'
+          $tag = 'v0.1.4-preview'
           $app = 'release-input/SDVGlauncher'
           $setup = 'release-input/SDVGlauncher-Setup-x64.exe'
           if (!(Test-Path "$app/SDVG.exe" -PathType Leaf) -or !(Test-Path $setup -PathType Leaf)) { throw 'Packaged app or tested setup is missing.' }
@@ -129,7 +138,7 @@ jobs:
           $zipSum = (Get-FileHash -LiteralPath $zip -Algorithm SHA256).Hash.ToLowerInvariant()
           $lines = @("$exeSum  SDVGlauncher-Setup-x64.exe", "$zipSum  $zip")
           [IO.File]::WriteAllLines((Join-Path $PWD 'SHA256SUMS.txt'), $lines)
-          gh release create $tag $setup $zip SHA256SUMS.txt --repo $env:GITHUB_REPOSITORY --target $env:GITHUB_SHA --draft --prerelease --title 'SDVGlauncher 0.1.3 Preview' --notes-file PREVIEW.md
+          gh release create $tag $setup $zip SHA256SUMS.txt --repo $env:GITHUB_REPOSITORY --target $env:GITHUB_SHA --draft --prerelease --title 'SDVGlauncher 0.1.4 Preview' --notes-file PREVIEW.md
           if ($LASTEXITCODE -ne 0) { throw 'Release was not created.' }
           $draft = gh release view $tag --repo $env:GITHUB_REPOSITORY --json assets,isDraft | ConvertFrom-Json
           $expected = @('SDVGlauncher-Setup-x64.exe', 'SDVGlauncher-win-x64.zip', 'SHA256SUMS.txt')

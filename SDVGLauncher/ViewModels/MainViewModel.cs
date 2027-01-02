@@ -1106,10 +1106,23 @@ public partial class MainViewModel : ViewModelBase
             return;
         }
 
+        if (!_auth.CanAuthenticate)
+        {
+            Status = "Запуск игры недоступен: в этой сборке не настроен вход Microsoft.";
+            return;
+        }
+
         var session = IsLoggedIn ? _auth.LoadSession() : null;
         if (session is null)
         {
             Status = "Сначала войдите в Microsoft с аккаунтом, на котором есть Minecraft Java.";
+            return;
+        }
+
+        var javaPath = !string.IsNullOrWhiteSpace(inst.JavaPath) ? inst.JavaPath : Settings.JavaPath;
+        if (!string.IsNullOrWhiteSpace(javaPath) && !File.Exists(javaPath))
+        {
+            Status = "Указанный файл Java не найден. Выбери Java в настройках сборки или включи автоматический выбор.";
             return;
         }
 
@@ -1190,8 +1203,7 @@ public partial class MainViewModel : ViewModelBase
                 FullScreen = Settings.FullScreen
             };
 
-            if (!string.IsNullOrWhiteSpace(inst.JavaPath)) options.JavaPath = inst.JavaPath;
-            else if (!string.IsNullOrWhiteSpace(Settings.JavaPath)) options.JavaPath = Settings.JavaPath;
+            if (!string.IsNullOrWhiteSpace(javaPath)) options.JavaPath = javaPath;
 
             Status = "Проверка файлов и сборка процесса...";
             cancellationToken.ThrowIfCancellationRequested();

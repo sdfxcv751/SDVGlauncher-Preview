@@ -1,6 +1,7 @@
 const {app,BrowserWindow,ipcMain,dialog,nativeTheme,screen} = require('electron')
 const {spawn} = require('node:child_process')
 const path = require('node:path')
+const { cleanPassport, encodePassport } = require('./passport.js')
 const readline = require('node:readline')
 const fs = require('node:fs')
 const { watchStartup } = require('./startup-watch.cjs')
@@ -56,6 +57,25 @@ app.whenReady().then(async()=>{
     send(action,value)
   })
   const isRenderer = e => e.sender === window.webContents && e.senderFrame === window.webContents.mainFrame
+  let pendingPassport, passportRequest = 0
+  ipcMain.handle('passport.read', e => {
+    if (!isRenderer(e) || pendingPassport) return { error: 'Подожди, идёт проверка сборки.' }
+    return new Promise(resolve => {
+      const id = String(++passportRequest)
+      const timeout = setTimeout(() => { pendingPassport = null; resolve({ error: 'Не удалось прочитать сборку. Попробуй ещё раз.' }) }, 8000)
+      pendingPassport = { id, timeout, resolve }
+      send('passport', id)
+    })
+  })
+  ipcMain.handle('passport.save', async (e, supplied) => {
+    if (!isRenderer(e)) return false
+    const encoded = encodePassport(supplied)
+    const dest = await dialog.showSaveDialog(window, { title:'Сохранить паспорт сборки', defaultPath:'sdvg-build-passport.json',
+      filters:[{ name:'Паспорт сборки (JSON)', extensions:['json'] }] })
+    if (dest.canceled || !dest.filePath) return false
+    await fs.promises.writeFile(dest.filePath, encoded, 'utf8')
+    return true
+  })
   ipcMain.handle('ui.zoom.get',e=>isRenderer(e)?zoom.get():undefined)
   ipcMain.handle('snapshot',e=>isRenderer(e)?current:undefined)
   ipcMain.handle('java',async e=>{
@@ -100,6 +120,19 @@ app.whenReady().then(async()=>{
   stopStartupWatch = watchStartup(() => failed(true))
   host.stderr.on('data',data=>console.error(data.toString().slice(0,300)))
   readline.createInterface({input:host.stdout}).on('line',line=>{
+    if (!closing && line.startsWith('SDVG-PASSPORT:')) {
+      try {
+        const reply = JSON.parse(line.slice('SDVG-PASSPORT:'.length))
+        if (!pendingPassport || pendingPassport.id !== reply.id) return
+        clearTimeout(pendingPassport.timeout)
+        const { resolve } = pendingPassport
+        pendingPassport = null
+        if (reply.error) return resolve({ error: reply.error })
+        try { resolve({ build: cleanPassport(reply.build) }) }
+        catch { resolve({ error: 'В сборке есть неподдерживаемое имя или версия.' }) }
+      } catch { /* malformed message: bounded request timeout */ }
+      return
+    }
     if(!line.startsWith('SDVG:')||closing)return
     try {
       const snapshot=JSON.parse(line.slice(5))

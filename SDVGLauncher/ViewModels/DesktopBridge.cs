@@ -29,6 +29,7 @@ public partial class MainViewModel
             instances = Instances.Select(v => new { v.Name, v.Version, v.Loader }), Versions, Loaders,
             defaultNick = IsLoggedIn ? LoggedInName : Settings.OfflineNick, Settings.DefaultRamMb,
             selected = i?.Name, LoggedInName, AccountStatus, Status, HasError, IsBusy, IsRunning,
+            canAuthenticate = _auth.CanAuthenticate, hasMinecraftAccount = IsLoggedIn,
             dialogPending, CanLaunch, ProgressMax, ProgressValue, PlaytimeText, LastPlayedText,
             ModsCount, SavesCount, ResourcePacksCountText, ShaderPacksCountText, ScreenshotsCountText,
             GameMenuInfo, DiskInfoText, JavaInfoText, RamInfoText,
@@ -72,6 +73,41 @@ public partial class MainViewModel
                 var action = request.GetProperty("action").GetString() ?? "";
                 var value = request.GetProperty("value").GetString() ?? "";
                 if (action == "quit") break;
+                if (action == "passport")
+                {
+                    var instance = SelectedInstance;
+                    object response;
+                    if (instance is null)
+                        response = new { id = value, error = "Сначала создай и выбери сборку Minecraft." };
+                    else
+                    {
+                        try
+                        {
+                            var dir = string.IsNullOrWhiteSpace(instance.GameDir)
+                                ? Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData),
+                                    "SDVGLauncher", "shared", "instances", instance.Name) : instance.GameDir;
+                            var modsDir = Path.Combine(dir, "mods");
+                            var mods = (await Task.Run(() => {
+                                try {
+                                    return Directory.EnumerateFiles(modsDir, "*", SearchOption.TopDirectoryOnly)
+                                        .Where(file => string.Equals(Path.GetExtension(file), ".jar", StringComparison.OrdinalIgnoreCase))
+                                        .Take(201).Select(file => Path.GetFileName(file)).ToArray();
+                                } catch (DirectoryNotFoundException) { return Array.Empty<string>(); }
+                            }));
+                            response = mods.Length > 200
+                                ? new { id = value, error = "В этой сборке больше 200 активных модов. Паспорт не создан." }
+                                : new { id = value, build = new {
+                                    format = "sdvg-build-passport-v1", version = instance.Version, loader = instance.Loader, mods
+                                } };
+                        }
+                        catch (Exception)
+                        {
+                            response = new { id = value, error = "Не удалось прочитать имена модов выбранной сборки." };
+                        }
+                    }
+                    output.WriteLine("SDVG-PASSPORT:" + JsonSerializer.Serialize(response, Wire));
+                    continue;
+                }
                 if (action == "cancel") CancelOperation();
                 else if (dialogPending) continue;
                 else if (action == "stop") StopGame();

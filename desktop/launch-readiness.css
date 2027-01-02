@@ -1,0 +1,7 @@
+#sdvg-launch-readiness { box-sizing:border-box; width:min(420px,calc(100vw - 24px)); max-height:calc(100vh - 24px); overflow:auto; padding:16px; border:1px solid var(--sg-edge); border-radius:16px; color:var(--sg-fg); background:var(--sg-surface); }
+#sdvg-launch-readiness::backdrop { background:rgb(24 22 30 / .5) }
+#sdvg-launch-readiness p { margin:9px 0 14px; line-height:1.45; }
+#sdvg-launch-readiness button { color:var(--sg-fg); background:var(--sg-canvas); border-color:var(--sg-edge); }
+#sdvg-launch-readiness button[hidden] { display:none }
+#sdvg-launch-readiness button:focus-visible { outline:2px solid var(--sg-ring); }
+.sdvg-launch-actions { display:flex; gap:8px; justify-content:flex-end; flex-wrap:wrap; }
