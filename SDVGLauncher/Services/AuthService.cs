@@ -17,6 +17,9 @@ public class AuthService
 
     public AuthService()
     {
+        // Only Windows currently has an approved secure session-store implementation.
+        // Never fall back to plaintext sessions on other operating systems.
+        if (!OperatingSystem.IsWindows()) return;
         if (!Guid.TryParse(Environment.GetEnvironmentVariable("SDVG_MICROSOFT_CLIENT_ID"), out var clientId)
             || clientId == Guid.Empty) return;
         _clientId = clientId.ToString("D");

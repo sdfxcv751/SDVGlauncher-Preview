@@ -1,0 +1,49 @@
+name: Native macOS and Linux desktop
+on:
+  push:
+    branches: ['preview/unix-desktop']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  package:
+    if: github.repository_id == '1520622850'
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - runner: ubuntu-22.04
+            artifact: SDVGlauncher-linux-x64
+          - runner: macos-15
+            artifact: SDVGlauncher-macos-arm64
+          - runner: macos-15-intel
+            artifact: SDVGlauncher-macos-x64
+    runs-on: ${{ matrix.runner }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '10.0.x'
+      - name: Install Linux test-only display dependencies
+        if: runner.os == 'Linux'
+        run: |
+          sudo apt-get -qq update
+          sudo apt-get -qq install -y xvfb xauth libgtk-3-0 libnss3 libasound2
+      - name: Package native desktop app
+        id: package
+        run: bash scripts/build-unix.sh
+      - name: Run packaged launcher and test shared workflows
+        env:
+          SDVG_NATIVE_ARCHIVE: ${{ steps.package.outputs.bundle }}
+        run: bash scripts/smoke-packaged-unix.sh "$SDVG_NATIVE_ARCHIVE"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ${{ matrix.artifact }}
+          path: |
+            out/unix/*.zip
+            out/unix/*.tar.gz
+            out/unix/*.sha256
+          if-no-files-found: error

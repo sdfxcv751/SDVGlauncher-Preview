@@ -80,7 +80,7 @@ app.whenReady().then(async()=>{
   ipcMain.handle('snapshot',e=>isRenderer(e)?current:undefined)
   ipcMain.handle('java',async e=>{
     if(!isRenderer(e))return
-    const result=await dialog.showOpenDialog(window,{properties:['openFile'],filters:[{name:'Java',extensions:['exe']}]})
+    const result=await dialog.showOpenDialog(window,{properties:['openFile'],...(process.platform==='win32'?{filters:[{name:'Java',extensions:['exe']}]}:{})})
     return result.filePaths[0]
   })
   let stopStartupWatch = () => {}
@@ -92,9 +92,9 @@ app.whenReady().then(async()=>{
     stopStartupWatch()
     send('cancel'); send('quit'); host?.stdin?.end()
   })
-  const bundled=app.isPackaged && fs.existsSync(path.join(root,'coreclr.dll'))
-  host=spawn(bundled?path.join(root,'SDVGLauncher.exe'):'dotnet',
-    bundled?['--electron']:[path.join(root,'SDVGLauncher.dll'),'--electron'],{cwd:root,windowsHide:true})
+  const backendExe = path.join(root, process.platform === 'win32' ? 'SDVGLauncher.exe' : 'SDVGLauncher')
+  host=spawn(app.isPackaged?backendExe:'dotnet',
+    app.isPackaged?['--electron']:[path.join(root,'SDVGLauncher.dll'),'--electron'],{cwd:root,windowsHide:true})
   // Pearl White: suppress only Avalonia's tiny, non-interactive backend window.
   // This child helper exits immediately after checking the exact bridge process.
   const bridgeVisual = path.join(__dirname, 'pearl-bridge-visual.exe')
@@ -109,8 +109,8 @@ app.whenReady().then(async()=>{
     stopStartupWatch()
     if(stalled) host.kill()
     const message = stalled
-      ? 'Лаунчер не запустился за 30 секунд. Закрой это сообщение и попробуй открыть SDVG.exe ещё раз.'
-      : 'Не удалось запустить ядро. Проверь, что архив распакован полностью и папка resources лежит рядом с SDVG.exe.'
+      ? 'Лаунчер не запустился за 30 секунд. Закрой это сообщение и попробуй открыть SDVGlauncher ещё раз.'
+      : 'Не удалось запустить ядро. Проверь, что архив распакован полностью и файлы приложения не перемещены по отдельности.'
     if(test) report(message)
     else dialog.showErrorBox('SDVGlauncher',message)
     app.exit(1)
