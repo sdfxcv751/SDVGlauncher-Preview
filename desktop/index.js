@@ -10,6 +10,7 @@ const { bindZoom } = require('./zoom.cjs')
 const smokePath = process.env.SDVG_CI_SMOKE_RESULT
 const test = process.env.CI === 'true' && Boolean(smokePath) && process.argv.includes('--sdvg-ci-smoke')
 const report = message => { if (test) fs.writeFileSync(smokePath, message, 'utf8') }
+if (test && process.platform !== 'win32') app.disableHardwareAcceleration()
 if (test && process.env.SDVG_CI_PROFILE) app.setPath('userData', process.env.SDVG_CI_PROFILE)
 let window,host,current,closing=false
 const actions = new Set('market.install market.search market.type market.more market.info market.sort create launch cancel stop logs folder backup select save add profile import catalog packs account advanced delete copy backups presets refresh screens resources shaders edit'.split(' '))
@@ -18,7 +19,8 @@ app.on('second-instance',()=>{if (window && !window.isDestroyed()) { window.rest
 app.on('window-all-closed',()=>app.quit())
 
 app.whenReady().then(async()=>{
-  const root=app.isPackaged?path.join(__dirname,'backend'):path.resolve(__dirname,'../SDVGLauncher/bin/Release/net10.0')
+  const packaged = app.isPackaged || path.resolve(__dirname) === path.resolve(process.resourcesPath, 'app')
+  const root=packaged?path.join(__dirname,'backend'):path.resolve(__dirname,'../SDVGLauncher/bin/Release/net10.0')
   window=new BrowserWindow({frame:false,roundedCorners:true,thickFrame:true,resizable:true,...initialWindowBounds(screen.getPrimaryDisplay().workArea),show:false,
     autoHideMenuBar:true,backgroundColor:'#171119',icon:path.join(__dirname,'logo.png'),
     webPreferences:{preload:path.join(__dirname,'preload.js'),sandbox:true,contextIsolation:true,nodeIntegration:false}})
@@ -93,8 +95,8 @@ app.whenReady().then(async()=>{
     send('cancel'); send('quit'); host?.stdin?.end()
   })
   const backendExe = path.join(root, process.platform === 'win32' ? 'SDVGLauncher.exe' : 'SDVGLauncher')
-  host=spawn(app.isPackaged?backendExe:'dotnet',
-    app.isPackaged?['--electron']:[path.join(root,'SDVGLauncher.dll'),'--electron'],{cwd:root,windowsHide:true})
+  host=spawn(packaged?backendExe:'dotnet',
+    packaged?['--electron']:[path.join(root,'SDVGLauncher.dll'),'--electron'],{cwd:root,windowsHide:true})
   // Pearl White: suppress only Avalonia's tiny, non-interactive backend window.
   // This child helper exits immediately after checking the exact bridge process.
   const bridgeVisual = path.join(__dirname, 'pearl-bridge-visual.exe')
@@ -115,7 +117,10 @@ app.whenReady().then(async()=>{
     else dialog.showErrorBox('SDVGlauncher',message)
     app.exit(1)
   }
-  const exited = () => failed()
+  const exited = (detail, signal) => {
+    if (test) console.error('Backend stopped:', typeof detail === 'object' && detail?.code ? detail.code : detail, signal ?? '', 'packaged=', packaged)
+    failed()
+  }
   host.on('error',exited);host.on('exit',exited);host.stdin.on('error',exited)
   stopStartupWatch = watchStartup(() => failed(true))
   host.stderr.on('data',data=>console.error(data.toString().slice(0,300)))
@@ -142,7 +147,12 @@ app.whenReady().then(async()=>{
       if(!window.isDestroyed())window.webContents.send('state',current)
     } catch(error) { console.error('Invalid backend message',error.message) }
   })
-  await window.loadFile('index.html')
+  try { await window.loadFile('index.html') }
+  catch (error) {
+    if (test) console.error('Renderer did not load:', error.code ?? error.message)
+    failed()
+    return
+  }
   if(test) {
     try {
       await require('./packaged-smoke.cjs')(window)
